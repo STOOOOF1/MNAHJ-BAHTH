@@ -13,7 +13,7 @@
 
   /* ───────── الحالة والحفظ ───────── */
   const KEY = 'rihlat-salem-v1';
-  const fresh = () => ({ name: '', xp: 0, unlocked: 0, ch: {}, box: {}, started: Date.now(), fs: 1, muted: false, music: true, teacher: false, certDate: null, quizLog: {} });
+  const fresh = () => ({ name: '', xp: 0, unlocked: 0, ch: {}, box: {}, started: Date.now(), fs: 1, muted: false, teacher: false, certDate: null, quizLog: {} });
   let st = fresh(), memOnly = false;
   try { const raw = localStorage.getItem(KEY); if (raw) st = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { memOnly = true; }
   const save = () => { if (memOnly) return; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { memOnly = true; } };
@@ -563,7 +563,7 @@
     const hasSave = Object.keys(st.ch).length > 0; $('#btnStart').textContent = hasSave ? 'تابع الرحلة ←' : 'ابدأ الرحلة ←';
     $('#btnStart').onclick = () => {
       st.name = $('#nameIn').value.trim(); save(); $('#start').hidden = true;
-      try { window.Sfx.init(); window.Sfx.setMuted(st.muted); window.Sfx.setMusic(st.music); } catch (e) {}
+      try { window.Sfx.init(); window.Sfx.setMuted(st.muted); } catch (e) {}
       updateHUD(); API.onStart && API.onStart();
       if (!hasSave) runDialog([{ w: 'n', t: 'مرحبًا بك في الحرم الجامعي! ستعيش رحلة «سالم» من فكرة متسرعة إلى رسالة علمية، وتمرّ على المذكرة كاملة في أحد عشر فصلًا.' }, { w: 'n', t: 'اتبع السهم الذهبي والعمود المضيء. تحرّك بالأسهم أو WASD (وعلى الجوال بالعصا)، واسحب الشاشة لتدوير الكاميرا، واضغط E أو زر ✋ للتفاعل. وخريطة المنهج 🗺️ تفتح لك أي درس في أي وقت.' }]);
     };
@@ -571,8 +571,6 @@
     $('#btnMap').onclick = openMap; $('#btnReview').onclick = openReview; $('#btnReport').onclick = openReport; $('#btnCert').onclick = openCert;
     const mu = $('#btnMute'); const setMu = () => { mu.textContent = st.muted ? '🔇' : '🔊'; mu.setAttribute('aria-pressed', st.muted); };
     mu.onclick = () => { st.muted = !st.muted; save(); setMu(); try { window.Sfx.init(); window.Sfx.setMuted(st.muted); } catch (e) {} }; setMu();
-    const mz = $('#btnMusic'); const setMz = () => { mz.classList.toggle('off', !st.music); mz.setAttribute('aria-pressed', st.music); };
-    mz.onclick = () => { st.music = !st.music; save(); setMz(); try { window.Sfx.setMusic(st.music); } catch (e) {} }; setMz();
     $('#btnFsUp').onclick = () => { st.fs = Math.min(1.4, +(st.fs + 0.1).toFixed(1)); applyFS(); save(); };
     $('#btnFsDn').onclick = () => { st.fs = Math.max(0.85, +(st.fs - 0.1).toFixed(1)); applyFS(); save(); };
     document.addEventListener('keydown', e => {
