@@ -99,7 +99,7 @@
 .chap .body thead{display:table-header-group}
 .chap .body tr{break-inside:avoid}
 /* الجداول الصغيرة (≤ ٨ صفوف) لا تنقسم */
-.chap .body table:not(:has(tbody tr:nth-child(9))),table.cmd{break-inside:avoid}
+.chap .body table:not(:has(tbody tr:nth-child(5))),table.cmd{break-inside:avoid}
 
 /* ---------- ② تعريف ---------- */
 .def{

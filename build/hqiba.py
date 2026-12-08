@@ -76,9 +76,9 @@ def short_title(t):
 def render_chapter(c):
     pr = f'المذكرة ص {c["pages"][0]}–{c["pages"][1]}' if c["pages"] else ""
     h = [f'<section class="chap" id="u{c["num"]}">',
-         f'<header class="ch-h"><span class="no">{str(c["num"]).translate(AR)}</span>'
+         f'<div class="ch-wrap"><header class="ch-h"><span class="no">{str(c["num"]).translate(AR)}</span>'
          f'<h1>{html.escape(short_title(c["title"]))}</h1><span class="src">{pr}</span>'
-         '<span class="boxes"><i>①</i><i>②</i><i>③</i></span></header>',
+         '<span class="boxes"><i>①</i><i>②</i><i>③</i></span></header><div class="ch-keep"></div></div>',
          '<div class="body">']
     for p in c["parts"]:
         if p[0] == "md":
@@ -308,6 +308,7 @@ def main():
     (site / "a4.html").write_text(page(
         "حقيبة مراجعة مناهج البحث · A4",
         '\n<link rel="stylesheet" href="a4-base.css"><link rel="stylesheet" href="a4-blocks.css">'
+        '<link rel="stylesheet" href="breaks.css">'
         '\n<script>if(!/[?&]raw\\b/.test(location.search)){window.PagedConfig={auto:true};'
         'document.write(\'<script src="paged.polyfill.min.js"><\\/script>\')}</script>',
         '<div class="toolbar"><button onclick="print()">طباعة / حفظ PDF</button>'
