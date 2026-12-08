@@ -10,7 +10,7 @@
   var S;
   try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
   if (typeof S !== 'object' || S === null) S = {};
-  S.ck = S.ck || {}; S.r = S.r || {}; S.mu = S.mu || {};
+  S.ck = S.ck || {}; S.r = S.r || {};
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* تخزين غير متاح */ }
   }
@@ -46,7 +46,7 @@
   addSec('steps', 'الخطة', '', 'a');
   addSec('sched', 'الجدول', '', 'a');
   addSec('bigs', 'الأفكار الكبرى', '', 'a');
-  addSec('map', 'الخريطة الكبرى', '', 'a');
+  addSec('map', 'الخريطة الذهنية', '', 'a');
   for (var u = 1; u <= 10; u++) {
     var us = document.getElementById('u' + u);
     if (us) addSec('u' + u, txt($('.ch-h h1', us)) || ('الوحدة ' + u), txt($('.ch-h .no', us)) || String(u), 'u');
@@ -230,96 +230,208 @@
     box.appendChild(a);
   });
 
-  /* ---------- الخريطة الكبرى ---------- */
+  /* ---------- الخريطة الذهنية التفاعلية (#map) ----------
+     المصدر: <script type="text/x-map" data-u="N"> بنص build/map/uN.md الخام (يضعه hqiba.py).
+     ثلاثة أوضاع: تصفّح · استرجاع (كشف العناصر وعدّها، والنقرة الثانية ✗ للسبت) · ارسمها من ذاكرتك (الفروع نفسها مخفية).
+     الحالة في S.mm تحت المفتاح نفسه. */
   var map = document.getElementById('map');
-  if (map) {
-    var mus = $$('.mu', map);
+  if (map) (function () {
+    var AR = '٠١٢٣٤٥٦٧٨٩';
+    function ar(s) { return String(s).replace(/[0-9]/g, function (d) { return AR[d]; }); }
+    function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    var M = S.mm = (S.mm && typeof S.mm === 'object') ? S.mm : {};
+    M.st = M.st || {}; M.cl = M.cl || {}; M.nm = M.nm || {};
+    delete S.mu; // حالة الطيّ في الخريطة القديمة
+
+    /* المحلّل: نص uN.md ← شجرة */
+    var PG = /\s*\((ص[^)]*)\)\s*$/;
+    function parse(md) {
+      var u = { num: '', title: '', pages: '', idea: '', br: [] };
+      md.split('\n').forEach(function (raw) {
+        var l = raw.trim(), m, pg = '';
+        if (!l) return;
+        if (l.indexOf('## ') === 0) {
+          l = l.slice(3); m = l.match(PG); if (m) { u.pages = m[1]; l = l.replace(PG, ''); }
+          m = l.match(/^(\d+)\s*·\s*(.*)$/); u.num = m ? m[1] : ''; u.title = m ? m[2] : l;
+        } else if (l[0] === '>') {
+          u.idea = l.replace(/^>\s*/, '').replace(/^الفكرة:\s*/, '');
+        } else if (l[0] === '≠' || l.indexOf('- ') === 0) {
+          var ne = l[0] === '≠'; l = l.replace(/^(≠|-)\s*/, '');
+          m = l.match(PG); if (m) { pg = m[1]; l = l.replace(PG, ''); }
+          var i = l.indexOf(':'), head = i < 0 ? l : l.slice(0, i).trim(), body = i < 0 ? '' : l.slice(i + 1).trim(), n = 0;
+          m = head.match(/^(.*?)\s*\((\d+)\)$/); if (m) { head = m[1]; n = +m[2]; }
+          u.br.push({ k: ne ? 'ne' : (/^تعريف/.test(head) ? 'def' : 'list'), name: ne ? head.split(/\s*\/\s*/).join(' ≠ ') : head, n: n, pg: pg,
+            items: ne ? [body] : splitItems(body) });
+        }
+      });
+      return u;
+    }
+    // العناصر مفصولة بـ « · » خارج الأقواس فقط
+    function splitItems(s) {
+      var out = [], buf = '', depth = 0;
+      for (var i = 0; i < s.length; i++) {
+        var ch = s[i]; depth += (ch === '(') - (ch === ')');
+        if (ch === '·' && depth <= 0) { out.push(buf); buf = ''; } else buf += ch;
+      }
+      out.push(buf);
+      return out.map(function (x) { return x.trim(); }).filter(Boolean);
+    }
+    var UNITS = $$('script[type="text/x-map"]', map).map(function (s) { var u = parse(s.textContent); u.id = s.getAttribute('data-u'); return u; });
+    if (!UNITS.length) return;
+
     var CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-    var tools = el('div', { 'class': 'map-tools', role: 'toolbar', 'aria-label': 'أدوات الخريطة' },
-      '<button type="button" class="pill rc-btn" aria-pressed="false">وضع الاسترجاع</button>' +
-      '<button type="button" class="pill op-all">فتح الكل</button>' +
-      '<button type="button" class="pill cl-all">طيّ الكل</button>');
-    var mh = $('h2', map);
-    map.insertBefore(tools, mh ? mh.nextSibling : map.firstChild);
-    var hint = el('p', { 'class': 'map-hint', 'aria-live': 'polite' });
-    map.insertBefore(hint, tools.nextSibling);
+    var bar = el('div', { 'class': 'mm-bar' },
+      '<div class="mm-units" role="group" aria-label="الوحدة">' + UNITS.map(function (u) {
+        return '<button type="button" data-u="' + u.id + '" aria-label="الوحدة ' + ar(u.num) + ': ' + esc(u.title) + '" title="' + esc(u.title) + '">' + ar(u.num) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="mm-row"><div class="mm-seg" role="group" aria-label="الوضع">' +
+      '<button type="button" data-m="view">تصفّح</button><button type="button" data-m="recall">استرجاع</button>' +
+      '<button type="button" data-m="hard">ارسمها من ذاكرتك</button></div>' +
+      '<span class="mm-acts"><button type="button" class="mm-pill" data-act="open">فتح الكل</button>' +
+      '<button type="button" class="mm-pill" data-act="close">طيّ الكل</button>' +
+      '<button type="button" class="mm-pill" data-act="reset" hidden>إعادة</button></span></div>');
+    var score = el('div', { 'class': 'mm-score', 'aria-live': 'polite', hidden: '' },
+      '<span class="mm-su"></span><span><b class="ok"></b> / <span class="all"></span></span>' +
+      '<span class="meter" aria-hidden="true"><i class="k"></i><i class="x"></i></span><span class="no"></span>');
+    var hint = el('p', { 'class': 'mm-hint' });
+    var mm = el('div', { 'class': 'mm' });
+    var lead = $('.mm-lead', map) || $('h2', map);
+    map.insertBefore(bar, lead.nextSibling);
+    map.insertBefore(score, bar.nextSibling);
+    map.insertBefore(hint, score.nextSibling);
+    map.insertBefore(mm, hint.nextSibling);
+    var unitsEl = $('.mm-units', bar), modesEl = $('.mm-seg', bar), resetBtn = $('[data-act=reset]', bar);
+    var cur, mode = (M.mode === 'recall' || M.mode === 'hard') ? M.mode : 'view';
 
-    function setMu(mu, i, closed) {
-      mu.classList.toggle('closed', closed);
-      $('.mu-t', mu).setAttribute('aria-expanded', closed ? 'false' : 'true');
-      if (closed) S.mu[i] = 1; else delete S.mu[i];
+    function render(u) {
+      cur = u; M.u = u.id;
+      var st = M.st[u.id] = M.st[u.id] || {}, total = 0, idx = 0;
+      var brs = u.br.map(function (b, bi) {
+        var bid = u.id + '-' + bi, closed = !!M.cl[bid];
+        if (b.k !== 'ne') idx++;
+        var chips = b.items.map(function (t, ii) {
+          var id = bid + '-' + ii, s = st[id]; total++;
+          return '<button type="button" class="chip' + (s ? ' on ' + (s === 2 ? 'x' : 'k') : '') + '" data-id="' + id + '">' +
+            '<span class="t">' + esc(t) + '</span><span class="q">؟ ' + ar(ii + 1) + '</span></button>';
+        }).join('');
+        var dots = b.items.map(function (t, ii) { var s = st[bid + '-' + ii]; return '<i class="' + (s === 1 ? 'k' : s === 2 ? 'x' : '') + '"></i>'; }).join('');
+        return '<section class="br ' + b.k + (closed ? ' closed' : '') + (M.nm[bid] ? ' named' : '') + '" data-b="' + bid + '">' +
+          '<button type="button" class="br-h" aria-expanded="' + !closed + '" aria-controls="mmb-' + bid + '">' +
+          '<span class="nm' + (M.nm[bid] ? ' on' : '') + '" data-i="' + ar(idx) + '"><span class="t">' + (b.k === 'ne' ? 'لا تخلط: ' : '') + esc(b.name) + '</span></span>' +
+          (b.n ? '<span class="n" title="عدد العناصر">' + ar(b.n) + '</span>' : '') +
+          (b.pg ? '<span class="pg">' + esc(ar(b.pg)) + '</span>' : '') + CHEV + '</button>' +
+          '<div class="dots" aria-hidden="true">' + dots + '</div>' +
+          '<div class="br-b" id="mmb-' + bid + '">' + chips + '</div></section>';
+      });
+      var half = Math.ceil(brs.length / 2);
+      mm.innerHTML = '<svg class="wires" aria-hidden="true"></svg>' +
+        '<div class="root"><div class="no">' + ar(u.num) + '</div><h3>' + esc(u.title) + '</h3><div class="pg">' + esc(ar(u.pages)) + '</div>' +
+        '<p class="idea"><b>الفكرة: </b>' + esc(u.idea) + '</p><div class="stat">' + ar(u.br.length) + ' فرعًا · ' + ar(total) + ' عنصرًا · ' +
+        '<a href="#u' + u.id + '">اقرأ الوحدة</a></div></div>' +
+        '<div class="col a">' + brs.slice(0, half).join('') + '</div><div class="col b">' + brs.slice(half).join('') + '</div>';
+      $$('button', unitsEl).forEach(function (b) {
+        var on = b.getAttribute('data-u') === u.id;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        if (on && unitsEl.scrollWidth > unitsEl.clientWidth) {
+          var r = b.getBoundingClientRect(), pr = unitsEl.getBoundingClientRect();
+          if (r.left < pr.left || r.right > pr.right) unitsEl.scrollLeft += r.left - pr.left - pr.width / 2 + r.width / 2;
+        }
+      });
+      $('.mm-su', score).textContent = 'الوحدة ' + ar(u.num);
+      updScore(); save(); wires();
     }
-    mus.forEach(function (mu, i) {
-      var h = $('h3', mu), ul = $('ul', mu);
-      if (!h) return;
-      var btn = el('button', { type: 'button', 'class': 'mu-t', 'aria-expanded': 'true' });
-      while (h.firstChild) btn.appendChild(h.firstChild);
-      btn.insertAdjacentHTML('beforeend', CHEV);
-      h.appendChild(btn);
-      if (ul) { ul.id = ul.id || 'mu-l' + i; btn.setAttribute('aria-controls', ul.id); }
-      btn.addEventListener('click', function () { setMu(mu, i, !mu.classList.contains('closed')); save(); });
-      setMu(mu, i, !!S.mu[i]);
-    });
-    $('.op-all', tools).addEventListener('click', function () { mus.forEach(function (m, i) { setMu(m, i, false); }); save(); });
-    $('.cl-all', tools).addEventListener('click', function () { mus.forEach(function (m, i) { setMu(m, i, true); }); save(); });
 
-    /* تجهيز الاسترجاع: لفّ ما بعد b (أو ما بعد النقطتين) في span.ans، مع إبقاء علامة الصفحة ظاهرة */
-    var prepared = false, rcLis = [];
-    function prepare() {
-      if (prepared) return; prepared = true;
-      $$('li', map).forEach(function (li) {
-        var start = null, b = li.querySelector(':scope > b');
-        if (b) start = b.nextSibling;
-        else {
-          for (var n = li.firstChild; n; n = n.nextSibling) {
-            if (n.nodeType === 3) {
-              var k = n.data.search(/[:：]/);
-              if (k >= 0) { start = n.splitText(k + 1); break; }
-            }
-          }
+    /* الوصلات: تُحسب من مواضع البطاقات فتتبع الطيّ وتغيّر المقاس */
+    function wires() {
+      var svg = $('.wires', mm); if (!svg || !mm.offsetParent) return;
+      var R = mm.getBoundingClientRect(), r = $('.root', mm).getBoundingClientRect();
+      var wide = getComputedStyle(mm).display === 'grid', out = '';
+      $$('.br', mm).forEach(function (br) {
+        var h = $('.br-h', br).getBoundingClientRect(), k = br.classList[1];
+        var y2 = h.top + h.height / 2 - R.top, p;
+        if (wide) {
+          var inA = br.parentNode.classList.contains('a'); // العمود a على اليمين في RTL
+          var x1 = (inA ? r.right : r.left) - R.left, x2 = (inA ? h.left : h.right) - R.left, y1 = r.top + r.height / 2 - R.top, mx = (x1 + x2) / 2;
+          p = 'M' + x1 + ',' + y1 + ' C' + mx + ',' + y1 + ' ' + mx + ',' + y2 + ' ' + x2 + ',' + y2;
+        } else {
+          var bx = br.getBoundingClientRect().right - R.left, tx = bx + 13, y0 = r.bottom - R.top;
+          p = 'M' + tx + ',' + y0 + ' L' + tx + ',' + (y2 - 10) + ' Q' + tx + ',' + y2 + ' ' + (tx - 10) + ',' + y2 + ' L' + bx + ',' + y2;
         }
-        if (!start) return;
-        var nodes = [];
-        for (var m = start; m; m = m.nextSibling) nodes.push(m);
-        while (nodes.length) {
-          var last = nodes[nodes.length - 1];
-          if ((last.nodeType === 1 && last.classList.contains('pg')) || (last.nodeType === 3 && !last.data.trim())) nodes.pop();
-          else break;
+        out += '<path class="w-' + k + '" d="' + p + '"/>';
+      });
+      svg.innerHTML = out;
+    }
+    var wt = 0;
+    function wiresSoon() { if (!wt) wt = requestAnimationFrame(function () { wt = 0; wires(); }); }
+    if (window.ResizeObserver) new ResizeObserver(wiresSoon).observe(mm);
+    window.addEventListener('resize', wiresSoon, { passive: true });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(wires);
+
+    function updScore() {
+      var st = M.st[cur.id] || {}, all = $$('.chip', mm).length, k = 0, x = 0;
+      for (var id in st) { if (st[id] === 1) k++; else if (st[id] === 2) x++; }
+      $('.ok', score).textContent = ar(k); $('.all', score).textContent = ar(all);
+      $('.no', score).textContent = x ? ('✗ ' + ar(x) + ' للسبت') : '';
+      $('.meter .k', score).style.width = (all ? k / all * 100 : 0) + '%';
+      $('.meter .x', score).style.width = (all ? x / all * 100 : 0) + '%';
+    }
+    function toggle(br, closed) {
+      br.classList.toggle('closed', closed);
+      $('.br-h', br).setAttribute('aria-expanded', closed ? 'false' : 'true');
+      if (closed) M.cl[br.getAttribute('data-b')] = 1; else delete M.cl[br.getAttribute('data-b')];
+    }
+    var HINT = {
+      view: 'انقر اسم الفرع لطيّه أو فتحه. الأزرق قوائم بعددها، والأخضر تعريفات، والبرتقالي «لا تخلط».',
+      recall: 'قل العنصر قبل كشفه ثم انقر «؟» (يُحسب تذكّرته). نسيته؟ انقره مرة ثانية فيصير ✗ للسبت.',
+      hard: 'يوم السبت: الفروع نفسها مخفية. تذكّر اسم كل فرع وعدد عناصره، ثم انقر «؟ فرع» لتكشفه، ثم العناصر.'
+    };
+    function setMode(m) {
+      mode = M.mode = m;
+      mm.classList.toggle('recall', m !== 'view'); mm.classList.toggle('hard', m === 'hard');
+      $$('button', modesEl).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-m') === m ? 'true' : 'false'); });
+      score.hidden = resetBtn.hidden = m === 'view';
+      hint.textContent = HINT[m];
+      if (m !== 'view') $$('.br.closed', mm).forEach(function (b) { toggle(b, false); });
+      save(); wires();
+    }
+
+    mm.addEventListener('click', function (ev) {
+      var chip = ev.target.closest('.chip'), h = ev.target.closest('.br-h');
+      if (chip && mode !== 'view') {
+        var st = M.st[cur.id], id = chip.getAttribute('data-id'), v = st[id] === 1 ? 2 : 1; // مخفي ← تذكّرته ← نسيته ← تذكّرته …
+        st[id] = v; chip.classList.add('on'); chip.classList.toggle('k', v === 1); chip.classList.toggle('x', v === 2);
+        var br = chip.closest('.br'), i = $$('.chip', br).indexOf(chip);
+        $$('.dots i', br)[i].className = v === 1 ? 'k' : 'x';
+        updScore(); save(); return;
+      }
+      if (h) {
+        var b = h.closest('.br'), nm = $('.nm', h);
+        if (mode === 'hard' && !b.classList.contains('ne') && !nm.classList.contains('on')) {
+          nm.classList.add('on'); b.classList.add('named'); M.nm[b.getAttribute('data-b')] = 1; save(); wires(); return;
         }
-        if (!nodes.length || !nodes.some(function (x) { return x.textContent.trim(); })) return;
-        var span = el('span', { 'class': 'ans' });
-        li.insertBefore(span, nodes[0]);
-        nodes.forEach(function (x) { span.appendChild(x); });
-        li.classList.add('rc');
-        rcLis.push(li);
-      });
-    }
-    var rcBtn = $('.rc-btn', tools);
-    function setRecall(on) {
-      if (on) prepare();
-      map.classList.toggle('recall', on);
-      rcBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      hint.textContent = on ? 'استرجع ما بعد النقطتين من ذاكرتك، ثم انقر السطر لتكشفه وتتحقّق.' : '';
-      rcLis.forEach(function (li) {
-        li.classList.remove('show');
-        if (on) { li.setAttribute('tabindex', '0'); li.setAttribute('role', 'button'); li.setAttribute('aria-expanded', 'false'); }
-        else { li.removeAttribute('tabindex'); li.removeAttribute('role'); li.removeAttribute('aria-expanded'); }
-      });
-      if (on) mus.forEach(function (m, i) { setMu(m, i, false); });
-    }
-    rcBtn.addEventListener('click', function () { setRecall(!map.classList.contains('recall')); });
-    function revealFrom(ev) {
-      if (!map.classList.contains('recall')) return;
-      var li = ev.target.closest('li.rc');
-      if (!li || !map.contains(li)) return;
-      var s = li.classList.toggle('show');
-      li.setAttribute('aria-expanded', s ? 'true' : 'false');
-    }
-    map.addEventListener('click', revealFrom);
-    map.addEventListener('keydown', function (ev) {
-      if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('li.rc')) { ev.preventDefault(); revealFrom(ev); }
+        toggle(b, !b.classList.contains('closed')); save(); wires();
+      }
     });
-  }
+    bar.addEventListener('click', function (ev) {
+      var b = ev.target.closest('button'); if (!b) return;
+      if (b.hasAttribute('data-u')) {
+        var u = UNITS.filter(function (x) { return x.id === b.getAttribute('data-u'); })[0];
+        render(u); setMode(mode);
+        if (mm.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' });
+      } else if (b.hasAttribute('data-m')) setMode(b.getAttribute('data-m'));
+      else {
+        var act = b.getAttribute('data-act');
+        if (act === 'open' || act === 'close') { $$('.br', mm).forEach(function (x) { toggle(x, act === 'close'); }); save(); wires(); }
+        else if (act === 'reset') {
+          M.st[cur.id] = {}; cur.br.forEach(function (x, i) { delete M.nm[cur.id + '-' + i]; });
+          render(cur); setMode(mode);
+        }
+      }
+    });
+
+    render(UNITS.filter(function (u) { return u.id === String(M.u); })[0] || UNITS[0]);
+    setMode(mode);
+  })();
 
   /* ---------- جولات الوحدات ①②③ ---------- */
   var tsumN = $('.tsum-n', toc), tsumBar = $('.tsum .bar i', toc);

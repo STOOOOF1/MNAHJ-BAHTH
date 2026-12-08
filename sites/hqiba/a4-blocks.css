@@ -22,7 +22,7 @@
 
 /* ---------- المتن ---------- */
 .chap .body,.method,.hawlia{font-family:Tajawal,sans-serif;color:var(--ink,#1a1a1a)}
-.chap .body{font-size:9.3pt;line-height:1.5;orphans:2;widows:2}
+.chap .body{font-size:9.3pt;line-height:1.47;orphans:2;widows:2}
 
 /* الأسطر المنقولة من المذكرة (قوائم ‎1. 2.‎ داخل فقرة) تُحفظ أسطرها */
 .chap .body p,.chap .body li,.quiz li,.hawlia li{white-space:pre-line}
@@ -136,11 +136,11 @@ aside.detail ol > li::marker{color:var(--c3,#c0601a)}
 /* ---------- ✎ اختبر نفسك ---------- */
 .quiz{
   font-family:Tajawal,sans-serif;
-  margin:9pt 0 2pt;
-  padding:5pt 8pt 4pt;
+  margin:4pt 0 0;
+  padding:3.5pt 8pt 2.5pt;
   border:.75pt solid var(--ink,#1a1a1a);
   border-radius:3pt;
-  font-size:9.2pt;line-height:1.75;
+  font-size:9.2pt;line-height:1.62;
   break-inside:avoid;
 }
 .quiz > b{
@@ -158,7 +158,7 @@ aside.detail ol > li::marker{color:var(--c3,#c0601a)}
   column-rule:.4pt solid var(--line,#c9ccd1);
 }
 /* مساحة كتابة قصيرة بعد كل سؤال */
-.quiz li{break-inside:avoid;padding-bottom:3pt;margin-bottom:2pt;border-bottom:.4pt dotted var(--line,#c9ccd1)}
+.quiz li{break-inside:avoid;padding-bottom:2pt;margin-bottom:1.5pt;border-bottom:.4pt dotted var(--line,#c9ccd1)}
 
 /* ---------- منهجية الإجابة ---------- */
 .method,.hawlia{font-size:9.4pt;line-height:1.55}

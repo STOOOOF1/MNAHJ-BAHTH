@@ -98,14 +98,18 @@ small{font-size:.85em}
 /* ---------- فواصل الصفحات ---------- */
 #steps{page:cover;break-after:page}
 #sched,#bigs{break-before:page;break-after:page}
+/* الخريطة: وحدة في كل صفحة بهوامش أضيق (عرض المحتوى ١٩٠mm يقيس عليه a4-map.js) */
 #map{break-before:page;page:mapp}
-#u1{break-before:page}
+#bcover{page:cover;break-after:page}
+#blank{page:mapp}
+/* كل وحدة تبدأ صفحة جديدة؛ فلا رؤوس فصول يتيمة */
+.chap{break-before:page}
 #method,#hawlia{break-before:page}
 .hawlia{column-count:2;column-gap:6mm;column-rule:.4pt solid var(--line-soft)}
 .hawlia > h1{column-span:all}
 
 /* ترويسة الصفحة: عنوان القسم الجاري (Paged.js يحفظ selector واحدًا لكل اسم، فقائمة واحدة) */
-.ch-h h1,#sched > h2,#bigs > h2,#map > h2,#method > h1,#hawlia > h1{string-set:chap content(text)}
+.ch-h h1,#sched > h2,#bigs > h2,#map > h2,#method > h1,#hawlia > h1,#bcover h1{string-set:chap content(text)}
 
 /* ==========================================================
    ١. صفحة الخطة (#steps) · الصفحة الأولى
@@ -218,45 +222,29 @@ table.sched{width:100%;border-collapse:collapse;font-size:9.6pt;line-height:1.45
 .bi p strong{color:var(--c1)}
 
 /* ==========================================================
-   ٣. الخريطة الكبرى
+   ٣. الخريطة الكبرى: «خريطة الجذع» في a4-map.css وa4-map.js
    ========================================================== */
-.map{font-size:7.7pt;line-height:1.3}
-.map > h2{font-size:11pt;line-height:1.35}
-.map{column-fill:auto;column-count:3;column-gap:5mm;column-rule:.4pt solid var(--line-soft)}
-.map > h2{column-span:all}
-.mu li{break-inside:avoid}
-.mu{margin:0 0 2mm}
-.mu h3{font-size:9.6pt;font-weight:800;margin:0 0 1mm;padding:1mm 2mm;background:var(--c1-bg);border-inline-start:2.2pt solid var(--c1);break-after:avoid}
-.mu h3 .pg{float:inline-end}
-.mu ul{list-style:none;margin:0;padding:0}
-.mu li{margin:0;padding:.3mm 0 .25mm;border-bottom:.35pt dotted #bdbdbd}
-.mu li:last-child{border-bottom:0}
-.mu li b{font-weight:700}
-.cnt{
-  display:inline-block;min-width:4.2mm;height:4.2mm;line-height:4.4mm;text-align:center;
-  border:.8pt solid var(--ink);border-radius:50%;font-size:7.4pt;font-weight:800;margin:0 1.5mm 0 1mm;vertical-align:.2mm
-}
-.mu li.ne{color:var(--c3);font-weight:500}
-.mu li .pg{font-size:6.2pt;padding:1px 2.5px .8px;margin:0 2px}
 
 /* ==========================================================
    ٤. الفصول
    ========================================================== */
-.chap{margin:0 0 6mm}
+.chap{margin:0}
+/* افتتاحية الوحدة: أول الصفحة دائمًا */
 .ch-h{
-  display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;column-gap:3mm;
-  border-top:2.4pt solid var(--ink);border-bottom:.7pt solid var(--ink);
-  padding:2mm 0 1.8mm;margin:0 0 3.5mm;break-inside:avoid
+  display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:4mm;row-gap:.6mm;
+  border-top:3pt solid var(--ink);border-bottom:.7pt solid var(--ink);
+  padding:3mm 0 2.4mm;margin:0 0 4mm;break-inside:avoid;position:relative
 }
+.ch-h::after{content:"";position:absolute;inset-inline:0;top:.9mm;border-top:.5pt solid var(--ink)}
 .ch-h .no{
-  display:grid;place-items:center;width:10mm;height:10mm;border-radius:50%;
-  background:var(--ink);color:#fff;font-size:15pt;font-weight:800;line-height:1;padding-top:.6mm
+  grid-row:1/3;display:grid;place-items:center;width:13mm;height:13mm;border-radius:50%;
+  background:var(--ink);color:#fff;font-size:19pt;font-weight:800;line-height:1;padding-top:.8mm
 }
-.ch-h h1{font-size:13.5pt;font-weight:800;line-height:1.3}
-.ch-h .src{font-size:8pt;font-weight:500;color:var(--mute);white-space:nowrap}
-.ch-h .boxes{display:flex;gap:1mm}
+.ch-h h1{grid-column:2;grid-row:1;font-size:17pt;font-weight:800;line-height:1.25;text-wrap:balance}
+.ch-h .src{grid-column:2;grid-row:2;font-size:8.4pt;font-weight:500;color:var(--mute);white-space:nowrap}
+.ch-h .boxes{grid-column:3;grid-row:1/3;display:flex;gap:1.2mm}
 .ch-h .boxes i{
-  font-style:normal;font-size:9pt;font-weight:700;width:6mm;height:6mm;display:grid;place-items:center;
+  font-style:normal;font-size:9.5pt;font-weight:700;width:6.5mm;height:6.5mm;display:grid;place-items:center;
   border:.8pt solid var(--line);border-radius:1mm;line-height:1;color:var(--mute)
 }
 
@@ -265,11 +253,6 @@ table.sched{width:100%;border-collapse:collapse;font-size:9.6pt;line-height:1.45
 .body > h2:first-child{margin-top:0}
 .body > h3{font-size:10pt;font-weight:700;margin:2mm 0 .6mm;break-after:avoid}
 /* Paged.js يحذف break-after من القواعد؛ هذه الصيغة القديمة تصل إلى المتصفح فتمنع يتم العنوان في أسفل العمود */
-.body h2,.body h3,.body h4,.mu h3,.hawlia h3{-webkit-column-break-after:avoid}
-.mu li{-webkit-column-break-inside:avoid}
+.body h2,.body h3,.body h4,.hawlia h3{-webkit-column-break-after:avoid}
 .body > p{text-align:justify}
 /* لا column-span:all للجداول: في Paged.js تدفع العمود السابق للمُمتد إلى الصفحة التالية فتترك صفحات نصف فارغة */
-
-/* منع رأس الفصل اليتيم: Paged.js لا يدعم break-after:avoid، فنحجز ٤٠ مم شبحية بعد الرأس، وما بقي يتيمًا يكتبه build/print.js في breaks.css */
-.ch-wrap{break-inside:avoid;display:flow-root}
-.ch-keep{height:40mm;margin-bottom:-40mm}
