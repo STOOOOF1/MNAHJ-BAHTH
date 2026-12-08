@@ -4,9 +4,11 @@
 المخرجات:
   files/مناهج-البحث-مرجع.md      المرجع الموحّد (يدخل في برومبت التصحيح)
   sites/hqiba/a4.html              الحقيبة بقياس A4 (Paged.js) — تنسيقها a4-base.css وa4-blocks.css
+  sites/hqiba/blank.html           الخرائط الفارغة للاسترجاع (A4، Paged.js) — a4-map.css وa4-map.js
   sites/hqiba/index.html           النسخة المتجاوبة للأجهزة — تنسيقها web.css وweb.js
   sites/exam/kb.js                 المرجع لموقع الاختبار
 ثم يُطبع PDF عبر: node build/print.js files/حقيبة-المراجعة.pdf
+          و: node build/print.js files/خرائط-فارغة-للاسترجاع.pdf blank.html
 """
 import html
 import json
@@ -117,8 +119,8 @@ SCHEDULE = [
     ("الجمعة صباحًا", "②", "٤٥ د", "الوحدة ٩ · العينات"),
     ("الجمعة صباحًا", "②", "٤٥ د", "الوحدة ١٠ · التحليل والتوثيق"),
     ("الجمعة مساءً", "✎", "٩٠ د", "النموذج (أ) في الموقع: ٦ أسئلة في ٧٥ د، ثم التصحيح"),
-    ("السبت صباحًا", "③", "٣٠ د", "ارسم الخريطة الكبرى من ذاكرتك على ورقة بيضاء، ثم صحّح"),
-    ("السبت صباحًا", "③", "٢٠ د", "صناديق «لا تخلط» كلها (سطور ≠ في الخريطة)"),
+    ("السبت صباحًا", "③", "٣٠ د", "ارسم الخريطة الكبرى من ذاكرتك على «الخرائط الفارغة»، ثم صحّح"),
+    ("السبت صباحًا", "③", "٢٠ د", "صناديق «لا تخلط» كلها (إطارات ≠ في الخريطة)"),
     ("السبت صباحًا", "✎", "٩٠ د", "النموذج (ب) في الموقع ٧٥ د، ثم راجع ما خُصم منه ومن اختبار الجمعة مع علامات ✗، ثم توقّف وارتح"),
 ]
 
@@ -132,23 +134,93 @@ def load_map():
     return out
 
 
-def render_map_unit(text):
-    lines, h = [], ""
-    for l in text.splitlines():
-        l = l.strip()
-        if not l:
-            continue
+MPG = re.compile(r"\s*\(ص\s*([^)]*)\)\s*$")
+
+
+def split_pg(s):
+    m = MPG.search(s)
+    return (s[:m.start()].strip(), m.group(1).strip()) if m else (s.strip(), "")
+
+
+def mm_pg(pg):
+    return f'<span class="pg">ص {html.escape(pg.translate(AR))}</span>' if pg else ""
+
+
+def split_items(s):
+    """عناصر الفرع مفصولة بـ « · » خارج الأقواس فقط: «التهيئة (3: مراجعة · ترميز · تفريغ)» عنصر واحد"""
+    out, buf, depth = [], "", 0
+    for ch in s:
+        depth += (ch == "(") - (ch == ")")
+        if ch == "·" and depth <= 0:
+            out.append(buf); buf = ""
+        else:
+            buf += ch
+    return [x.strip() for x in out + [buf] if x.strip()]
+
+
+def mm_leaves(s, skel=False):
+    items = split_items(s)
+    if skel:
+        return '<ul class="lv">' + '<li class="blank"></li>' * len(items) + "</ul>"
+    return '<ul class="lv">' + "".join(f"<li>{html.escape(x)}</li>" for x in items) + "</ul>"
+
+
+def render_map_unit(text, skel=False, cls=""):
+    """«خريطة الجذع» لوحدة من build/map/uN.md (نسخة A4):
+    الفروع في .pool، ويوزعها a4-map.js على جانبي الجذع قبل تقسيم Paged.js ثم يرسم الوصلات بعده.
+    skel=True: النسخة الفارغة (أسماء الفروع وأعدادها، والعناصر أسطر فارغة بعددها)."""
+    e = html.escape
+    head, idea, brs = "", "", []
+    for l in map(str.strip, text.splitlines()):
         if l.startswith("## "):
-            h = f'<h3>{md(l[3:])[3:-4]}</h3>'
+            t, pg = split_pg(l[3:])
+            n, _, t = t.partition("·")
+            head = (f'<header class="uh"><span class="un">{n.strip().translate(AR)}</span>'
+                    f'<h2>{e(t.strip())}</h2>{mm_pg(pg)}</header>')
         elif l.startswith(">"):
-            continue  # الفكرة الكبرى في الصفحة الأولى
+            idea = f'<p class="idea">{e(l[1:].strip().removeprefix("الفكرة:").strip())}</p>'
         elif l.startswith("≠"):
-            lines.append(f'<li class="ne">{md(l)[3:-4]}</li>')
+            body, pg = split_pg(l[1:])
+            ab, _, txt = body.partition(":")
+            sides = "<i>≠</i>".join(f"<b>{e(x.strip())}</b>" for x in ab.split("/"))
+            brs.append(f'<div class="br ne"><div class="bh">{sides}{mm_pg(pg)}</div>'
+                       f'<p class="nt">{"" if skel else e(txt.strip())}</p></div>')
         elif l.startswith("- "):
-            body = md(l[2:])[3:-4]
-            body = re.sub(r"^(.*?)\((\d+|[٠-٩]+)\):", r'<b>\1<span class="cnt">\2</span></b>', body, count=1)
-            lines.append(f"<li>{body}</li>")
-    return f'<div class="mu">{h}<ul>{"".join(lines)}</ul></div>'
+            body, pg = split_pg(l[2:])
+            name, _, rest = body.partition(":")
+            m = re.match(r"(.*?)\s*\((\d+)\)$", name.strip())
+            name, cnt = (m.group(1), m.group(2)) if m else (name.strip(), "")
+            kind = "df" if name.startswith("تعريف") else "ls"
+            badge = f'<span class="cnt">{cnt.translate(AR)}</span>' if cnt else '<span class="cnt d">ت</span>'
+            brs.append(f'<div class="br {kind}"><div class="bh">{badge}<b>{e(name)}</b>{mm_pg(pg)}</div>'
+                       f'{mm_leaves(rest, skel)}</div>')
+    cls = " ".join(x for x in ("unit", "skel" if skel else "", cls) if x)
+    return (f'<section class="{cls}">{head}{idea}'
+            f'<div class="tree"><svg class="wires" aria-hidden="true"></svg><div class="col r"></div><div class="spine"></div>'
+            f'<div class="col l"></div><div class="pool">{"".join(brs)}</div></div></section>')
+
+
+def map_units(chs, skel=False):
+    """الوحدات بترتيبها؛ تبدأ كل وحدة صفحة جديدة إلا ما في JOIN فيلحق بسابقه"""
+    mp = load_map()
+    out = []
+    for i, c in enumerate(x for x in chs if x["num"] in mp):
+        cls = "" if i == 0 else ("join" if (not skel and c["num"] in MAP_JOIN) else "pb")
+        out.append(render_map_unit(mp[c["num"]], skel, cls))
+    return "".join(out)
+
+
+MAP_JOIN = set()  # وحدات تلحق بسابقتها في الصفحة نفسها (لا شيء الآن: ١ و٢ معًا أطول من صفحة)
+
+
+def leaf_count(text):
+    n = 0
+    for l in map(str.strip, text.splitlines()):
+        if l.startswith("- "):
+            n += len(split_items(split_pg(l[2:])[0].partition(":")[2]))
+        elif l.startswith("≠"):
+            n += 1
+    return n
 
 
 STEPS = [
@@ -161,7 +233,7 @@ STEPS = [
 ]
 UNIT_WAY = [
     ("اقرأ", "اقرأ الفصل مرة واحدة بتركيز."),
-    ("استرجع", "غطِّ ما بعد النقطتين في الخريطة واكتب القوائم من ذاكرتك."),
+    ("استرجع", "غطِّ كلمات الفروع في الخريطة واكتب القوائم من ذاكرتك."),
     ("اشرح", "اشرح الوحدة بصوتك ٣ دقائق كأنك تدرّسها."),
     ("علّم", "ضع ✗ في الهامش على كل ما أخطأت فيه، لتعود إليه السبت."),
 ]
@@ -202,7 +274,7 @@ def render_sched():
 <div class="how">
  <div class="l1"><b>① التصوّر · الثلاثاء</b> الأفكار الكبرى، ثم اختبار قبلي قبل أي قراءة.</div>
  <div class="l2"><b>② الاستيعاب · الأربعاء والجمعة</b> لكل وحدة: اقرأ ← استرجع بتلميح الخريطة ← اشرح بصوتك ٣ د ← ✗ في الهامش.</div>
- <div class="l3"><b>③ الدقة · السبت</b> ارسم الخريطة من ذاكرتك ← سطور ≠ «لا تخلط» ← النموذج (ب) وكل ✗. وصناديق ③ البرتقالية للبنود التي عليها ✗.</div>
+ <div class="l3"><b>③ الدقة · السبت</b> ارسم الخريطة من ذاكرتك ← إطارات ≠ «لا تخلط» ← النموذج (ب) وكل ✗. وصناديق ③ البرتقالية للبنود التي عليها ✗.</div>
 </div>
 <table class="sched"><thead><tr><th>اليوم</th><th>ج</th><th>المدة</th><th>المهمة</th><th>✓</th></tr></thead><tbody>{rows}</tbody></table>
 <p class="warn">صيغت الحقيبة بالذكاء الاصطناعي من صور صفحات المذكرة المعتمدة، ودققها مدققان آليان على المذكرة صفحةً صفحة. الأصل المعتمد للاختبار هو المذكرة.</p>
@@ -218,10 +290,48 @@ def render_bigs(chs):
 
 
 def render_map(chs):
+    """نسخة A4: خريطة الجذع، وحدة في كل صفحة (١ و٢ معًا)"""
+    return ('<section class="map mmap" id="map"><h2>الخريطة الكبرى</h2>'
+            '<p class="mm-how">لكل وحدة جذع تتفرع منه قوائمها: <b class="k1">الرقم في الدائرة</b> عدد العناصر، '
+            'و<b class="k2">ت</b> تعريف بكلماته المفتاحية، و<b class="k3">الإطار المتقطع</b> «لا تخلط». '
+            'غطِّ الكلمات بورقة واسترجعها بعددها، ثم ارسمها يوم السبت على <b>الخرائط الفارغة</b> (ملف منفصل).</p>'
+            f'{map_units(chs)}</section>')
+
+
+def render_map_web(chs):
+    """النسخة المتجاوبة: النص الخام لكل وحدة، ويبني web.js منه الخريطة التفاعلية"""
     mp = load_map()
-    maps = "".join(render_map_unit(mp[c["num"]]) for c in chs if c["num"] in mp)
-    return (f'<section class="map" id="map"><h2>الخريطة الكبرى · كل قائمة بعددها وأول كلمة من كل عنصر · '
-            f'غطِّ ما بعد النقطتين واسترجع</h2>{maps}</section>')
+    src = "".join(
+        f'<script type="text/x-map" data-u="{c["num"]}">\n'
+        + re.sub(r"</(script)", r"<\\/\1", mp[c["num"]], flags=re.I) + "</script>"
+        for c in chs if c["num"] in mp)
+    return ('<section class="map" id="map"><h2>الخريطة الذهنية للوحدات العشر</h2>'
+            '<p class="mm-lead">اختر الوحدة ثم الوضع: تصفّح، أو استرجاع تكشف فيه العناصر وتحسبها، أو ارسمها من ذاكرتك يوم السبت. '
+            '<a href="blank.html">الخرائط الفارغة للطباعة</a></p>'
+            '<noscript><p>الخريطة التفاعلية تحتاج JavaScript؛ استعمل <a href="a4.html#map">نسخة A4</a>.</p></noscript>'
+            f'{src}</section>')
+
+
+def render_blank(chs):
+    """blank.html: غلاف قصير ثم الوحدات العشر بنسخة فارغة، وحدة في كل صفحة"""
+    mp = load_map()
+    rows = "".join(
+        f'<tr><td>{str(c["num"]).translate(AR)}</td><td>{html.escape(short_title(c["title"]))}</td>'
+        f'<td class="n">{str(leaf_count(mp[c["num"]])).translate(AR)}</td><td></td><td></td></tr>'
+        for c in chs if c["num"] in mp)
+    return f"""<section class="bcover" id="bcover">
+<p class="k">حقيبة مراجعة «مناهج البحث الاقتصادي» · الجولة ③ الدقة</p>
+<h1>خرائط فارغة للاسترجاع</h1>
+<p class="sub">ارسم الخريطة من ذاكرتك · يوم السبت · ٣٠ دقيقة · ثم صحّح من الحقيبة</p>
+<ol class="bsteps">
+ <li>اكتب عناصر كل فرع على أسطره؛ <b>عدد الأسطر هو عدد العناصر</b>، والرقم في الدائرة يذكّرك به.</li>
+ <li>في الإطار المتقطع «≠ لا تخلط» اكتب الفرق بين الطرفين في سطر.</li>
+ <li>لا تفتح الحقيبة حتى ينتهي الوقت، ثم صحّح بقلم أحمر من «الخريطة الكبرى».</li>
+ <li>ضع ✗ على كل فرع ناقص، وعد إليه في الفصل قبل النموذج (ب).</li>
+</ol>
+<table class="bscore"><thead><tr><th>#</th><th>الوحدة</th><th>العناصر</th><th>تذكّرت</th><th>✗</th></tr></thead><tbody>{rows}</tbody></table>
+</section>
+<section class="map mmap skels" id="blank">{map_units(chs, skel=True)}</section>"""
 
 
 METHOD = """
@@ -300,25 +410,35 @@ def page(title, head, body):
 
 def main():
     chs = sorted((parse(p) for p in CH.glob("u*.md")), key=lambda c: c["num"])
-    content = "\n".join([render_steps(), render_sched(), render_bigs(chs), render_map(chs),
-                         "".join(render_chapter(c) for c in chs), METHOD, render_hawlia(chs)])
+    def content(mp):
+        return "\n".join([render_steps(), render_sched(), render_bigs(chs), mp,
+                          "".join(render_chapter(c) for c in chs), METHOD, render_hawlia(chs)])
     site = ROOT / "sites" / "hqiba"
     site.mkdir(parents=True, exist_ok=True)
-    # نسخة A4: Paged.js يقسّمها صفحات على الشاشة، و?raw يعطّله (للطباعة الأصلية)
+    # نسخة A4: Paged.js يقسّمها صفحات على الشاشة، و?raw يعطّله (للطباعة الأصلية).
+    # a4-map.js يوزّع فروع الخريطة قبل التقسيم (before) ويرسم الوصلات بعده (after)
+    paged = ('\n<link rel="stylesheet" href="a4-base.css"><link rel="stylesheet" href="a4-blocks.css">'
+             '<link rel="stylesheet" href="a4-map.css"><script src="a4-map.js"></script>'
+             '\n<script>if(!/[?&]raw\\b/.test(location.search)){window.PagedConfig={auto:true,before:MMap.before,after:MMap.after};'
+             'document.write(\'<script src="paged.polyfill.min.js"><\\/script>\')}</script>')
     (site / "a4.html").write_text(page(
-        "حقيبة مراجعة مناهج البحث · A4",
-        '\n<link rel="stylesheet" href="a4-base.css"><link rel="stylesheet" href="a4-blocks.css">'
-        '\n<script>if(!/[?&]raw\\b/.test(location.search)){window.PagedConfig={auto:true};'
-        'document.write(\'<script src="paged.polyfill.min.js"><\\/script>\')}</script>',
+        "حقيبة مراجعة مناهج البحث · A4", paged,
         '<div class="toolbar"><button onclick="print()">طباعة / حفظ PDF</button>'
-        '<a href="index.html">النسخة المتجاوبة للأجهزة</a></div>\n<main class="doc">' + content + '</main>'),
+        '<a href="index.html">النسخة المتجاوبة للأجهزة</a><a href="blank.html">الخرائط الفارغة</a></div>\n'
+        '<main class="doc">' + content(render_map(chs)) + '</main>'),
+        encoding="utf-8")
+    (site / "blank.html").write_text(page(
+        "خرائط فارغة للاسترجاع · مناهج البحث", paged,
+        '<div class="toolbar"><button onclick="print()">طباعة / حفظ PDF</button>'
+        '<a href="a4.html">الحقيبة A4</a><a href="index.html">النسخة المتجاوبة</a></div>\n'
+        '<main class="doc">' + render_blank(chs) + '</main>'),
         encoding="utf-8")
     (site / "index.html").write_text(page(
         "حقيبة مراجعة مناهج البحث",
         '\n<script>try{var t=(JSON.parse(localStorage.getItem(\'mnahj-hqiba-v1\'))||{}).theme;'
         'if(t)document.documentElement.setAttribute(\'data-theme\',t)}catch(e){}</script>'
         '\n<link rel="stylesheet" href="web.css"><script defer src="web.js"></script>',
-        '<main class="doc">' + content + '</main>'), encoding="utf-8")
+        '<main class="doc">' + content(render_map_web(chs)) + '</main>'), encoding="utf-8")
     (ROOT / "files" / "مناهج-البحث-مرجع.md").write_text(kb(chs), encoding="utf-8")
     ex = ROOT / "sites" / "exam"
     ex.mkdir(parents=True, exist_ok=True)

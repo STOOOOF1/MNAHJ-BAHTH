@@ -1,0 +1,84 @@
+/* ==========================================================
+   حقيبة المراجعة · A4 · «خريطة الجذع» (a4.html#map وblank.html)
+   الفروع موزّعة على جانبي جذع الوحدة؛ يوزّعها a4-map.js قبل تقسيم Paged.js
+   ويرسم الوصلات SVG بعده. ألوان خطوط فقط بلا خلفيات (موفّرة للحبر).
+   صفحة الخريطة @page mapp (a4-base.css): عرض المحتوى ١٩٠mm
+   ========================================================== */
+
+.mmap{--leaf:9.5pt;font-size:var(--leaf);line-height:1.35}
+.mm-how{font-size:9pt;line-height:1.5;color:#333;margin:-1.5mm 0 5mm}
+.mm-how .k1{color:var(--c1)} .mm-how .k2{color:var(--c2)} .mm-how .k3{color:var(--c3)}
+
+/* الوحدة: كل وحدة تبدأ صفحة جديدة إلا .join (الوحدة ٢ تلحق بالأولى) */
+.mmap .unit{break-inside:avoid;margin:0}
+.mmap .unit.pb{break-before:page}
+.mmap .unit.join{margin-top:7mm;padding-top:5mm;border-top:.6pt solid var(--line)}
+
+/* رأس الوحدة = جذر الخريطة */
+.mmap .uh{display:flex;align-items:center;gap:3mm;justify-content:center}
+.mmap .un{display:grid;place-items:center;width:10mm;height:10mm;border:1.4pt solid var(--c1);border-radius:50%;
+  color:var(--c1);font-weight:800;font-size:15pt;line-height:1;padding-top:.6mm;flex:none}
+.mmap .uh h2{margin:0;font-size:14pt;font-weight:800;line-height:1.3;border:0;padding:0}
+.mmap .pg{font:500 7.5pt/1 var(--font);color:var(--mute);border:.5pt solid var(--line);border-radius:3px;
+  padding:.5mm 1mm .2mm;margin:0;white-space:nowrap;vertical-align:baseline}
+.mmap .idea{margin:1.6mm auto 3mm;max-width:150mm;text-align:center;font-size:10pt;font-weight:500;color:var(--c1);
+  border-top:.5pt solid var(--c1);border-bottom:.5pt solid var(--c1);padding:1mm 3mm .6mm}
+
+/* الشجرة: عمودان حول جذع */
+.mmap .tree{position:relative;display:grid;grid-template-columns:1fr 9mm 1fr;align-items:start}
+.mmap .col{display:flex;flex-direction:column;gap:2.2mm;min-width:0}
+.mmap .spine{align-self:stretch}
+.mmap .pool{display:none}
+.mmap .wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+
+/* الفرع: ls قائمة · df تعريف · ne لا تخلط */
+.mmap .br{position:relative;border:.6pt solid var(--line);border-radius:2mm;padding:1.3mm 2.2mm 1.5mm;break-inside:avoid;background:#fff}
+.mmap .col.r .br{border-inline-end:1.8pt solid var(--c1)}
+.mmap .col.l .br{border-inline-start:1.8pt solid var(--c1)}
+.mmap .col.r .br.df{border-inline-end-color:var(--c2)} .mmap .col.l .br.df{border-inline-start-color:var(--c2)}
+.mmap .br.ne{border:.8pt dashed var(--c3)!important}
+.mmap .bh{display:flex;align-items:center;gap:1.6mm;margin-bottom:.8mm}
+.mmap .bh b{font-weight:800;font-size:9.8pt}
+.mmap .bh .pg{margin-inline-start:auto}
+.mmap .cnt{display:grid;place-items:center;flex:none;min-width:5.2mm;height:5.2mm;border:1pt solid var(--c1);border-radius:50%;
+  color:var(--c1);font-weight:800;font-size:9pt;line-height:1;padding-top:.4mm;margin:0}
+.mmap .df .cnt{border-color:var(--c2);color:var(--c2);font-size:8pt}
+.mmap .df .bh b{color:var(--c2)}
+.mmap .ne .bh b{color:var(--c3)}
+.mmap .ne .bh i{font-style:normal;font-weight:800;color:var(--c3);font-size:11pt;line-height:1}
+.mmap .nt{margin:0;font-size:var(--leaf)}
+
+/* الأوراق: كلمات على أسطر قصيرة تصلح للتغطية */
+.mmap .lv{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.9mm 1.2mm;counter-reset:lf}
+.mmap .lv li{counter-increment:lf;margin:0;padding:0 1.2mm .2mm;border-bottom:.6pt solid var(--line-soft);font-weight:500;white-space:nowrap}
+.mmap .lv li::before{content:counter(lf,arabic-indic) " ";font-size:6.8pt;color:#8a8a8a;font-weight:700}
+
+/* النسخة الفارغة (blank.html): أسطر للكتابة باليد بعدد العناصر */
+.mmap .lv li.blank{flex:1 0 22mm;max-width:42mm;height:7.6mm;border-bottom:.6pt solid #9a9a9a}
+.mmap .skel .lv{gap:1mm 2mm}
+.mmap .skel .nt{height:7mm;border-bottom:.6pt solid #9a9a9a}
+.skels .unit .idea{margin-bottom:4mm}
+
+/* غلاف الخرائط الفارغة */
+.bcover{display:flex;flex-direction:column;height:268mm;padding-top:30mm;text-align:center}
+.bcover .k{font-size:9pt;color:var(--mute);font-weight:500;margin:0 0 4mm}
+.bcover h1{font-size:28pt;font-weight:800;margin:0 0 5mm}
+.bcover .sub{align-self:center;font-size:13pt;font-weight:700;color:var(--c3);margin:0 0 14mm;
+  border-top:.8pt solid var(--c3);border-bottom:.8pt solid var(--c3);padding:1.6mm 6mm 1.2mm}
+.bsteps{list-style:none;counter-reset:bs;margin:0 auto 12mm;padding:0;width:150mm;text-align:start;font-size:11pt;line-height:1.6}
+.bsteps li{counter-increment:bs;position:relative;margin:0 0 3mm;padding-inline-start:10mm}
+.bsteps li::before{content:counter(bs,arabic-indic);position:absolute;inset-inline-start:0;top:0;width:6.5mm;height:6.5mm;
+  display:grid;place-items:center;border:1pt solid var(--c3);border-radius:50%;color:var(--c3);font-weight:800;font-size:10pt;line-height:1;padding-top:.5mm}
+table.bscore{width:130mm;margin:0 auto;border-collapse:collapse;font-size:9.6pt;line-height:1.4}
+.bscore th{font-size:8.6pt;font-weight:800;padding:1.4mm 2mm;border-bottom:1.2pt solid var(--ink);text-align:start}
+.bscore td{padding:1.5mm 2mm;border-bottom:.5pt solid var(--line-soft);text-align:start}
+.bscore td:first-child,.bscore th:first-child{width:8mm;text-align:center;font-weight:700}
+.bscore .n,.bscore th:nth-child(n+3){text-align:center;width:17mm}
+.bscore td:nth-child(n+4){border-inline-start:.5pt solid var(--line-soft)}
+
+/* وحدة أطول من الصفحة (يضيفها a4-map.js بعد القياس): مسافات أضيق بلا تصغير الخط */
+.mmap .unit.tight .idea{margin-bottom:2mm}
+.mmap .unit.tight .col{gap:1.3mm}
+.mmap .unit.tight .br{padding:.9mm 2mm 1.1mm}
+.mmap .unit.tight .bh{margin-bottom:.5mm}
+.mmap .unit.tight .lv li.blank{height:6mm;flex-basis:19mm}
