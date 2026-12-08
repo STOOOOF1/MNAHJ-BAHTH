@@ -21,7 +21,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 AR = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
 PG = re.compile(r"\(ص\s*([0-9٠-٩][0-9٠-٩\s،,\-–و]*)\)")
-BLOCK = re.compile(r"^:::\s*(\w+)\s*(.*?)\s*\n(.*?)\n:::\s*$", re.S | re.M)
+BLOCK = re.compile(r"^:::[ \t]*(\w+)[ \t]*([^\n]*?)[ \t]*\n(.*?)\n:::[ \t]*$", re.S | re.M)
 
 
 def md(text):
