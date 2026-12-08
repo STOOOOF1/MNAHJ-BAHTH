@@ -1,15 +1,36 @@
-// يطبع build/out/hqiba.html إلى PDF، ويلتقط صورة لكل صفحة للفحص
-// الاستعمال: node build/print.js <out.pdf> [shotsDir]
+// يطبع sites/hqiba/a4.html (بعد أن يقسمها Paged.js صفحات A4) إلى PDF
+// الاستعمال: node build/print.js <out.pdf>
 const { chromium } = require('playwright');
+const http = require('http');
+const fs = require('fs');
 const path = require('path');
+const ROOT = path.resolve(__dirname, '../sites/hqiba');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 (async () => {
   const out = process.argv[2];
-  const shots = process.argv[3];
+  const srv = http.createServer((req, res) => {
+    const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+    if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+    fs.createReadStream(f).pipe(res);
+  }).listen(0);
+  const port = srv.address().port;
   const b = await chromium.launch();
   const p = await b.newPage();
-  await p.goto('file://' + path.resolve(__dirname, 'out/hqiba.html'));
+  p.on('pageerror', e => console.error('pageerror:', e.message));
+  await p.goto(`http://localhost:${port}/a4.html`);
+  await p.waitForSelector('.pagedjs_pages .pagedjs_page', { timeout: 60000 });
+  // انتظر حتى يثبت عدد الصفحات
+  let n = -1;
+  for (;;) {
+    await p.waitForTimeout(800);
+    const m = await p.locator('.pagedjs_page').count();
+    if (m === n) break;
+    n = m;
+  }
   await p.evaluate(() => document.fonts.ready);
-  await p.pdf({ path: out, format: 'A4', printBackground: true, preferCSSPageSize: true });
+  await p.pdf({ path: out, printBackground: true, preferCSSPageSize: true });
+  console.log('pages:', n, 'pdf:', out);
   await b.close();
-  console.log('pdf:', out);
+  srv.close();
 })();
