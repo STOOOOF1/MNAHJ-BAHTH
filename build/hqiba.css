@@ -7,7 +7,7 @@
 @page{size:A4;margin:9mm 10mm 10mm}
 *{box-sizing:border-box}
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-body{margin:0;font:9.7pt/1.52 Naskh,serif;color:var(--k)}
+body{margin:0;font:10.4pt/1.55 Naskh,serif;color:var(--k)}
 h1,h2,h3,.lyr,.dl,.term,th,.no,.k{font-family:Kufi,sans-serif}
 p{margin:.25em 0}
 ul,ol{margin:.2em 0;padding-inline-start:1.4em}
@@ -21,7 +21,7 @@ strong,b{font-weight:700}
 .pg{display:inline-block;font:500 7.2pt/1 Kufi,sans-serif;color:var(--m);border:.5pt solid var(--l);border-radius:3px;padding:1.5px 3px 2px;margin:0 4px;vertical-align:1px;white-space:nowrap}
 
 /* رأس الفصل */
-.chap{break-before:page}
+.chap{break-before:auto;margin-top:10px}
 .ch-h{display:flex;align-items:center;gap:8px;border-bottom:1.4pt solid var(--k);padding-bottom:3px;margin-bottom:6px}
 .ch-h .no{font-weight:700;font-size:15pt;border:1.2pt solid var(--k);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;line-height:1}
 .ch-h h1{font-size:13.5pt;margin:0;flex:1}
@@ -91,3 +91,30 @@ strong,b{font-weight:700}
 .hw h3{font-size:9.6pt;margin:.5em 0 .1em;border-bottom:.6pt solid var(--k)}
 .hw ul{padding-inline-start:1em}
 .hw li{margin-bottom:.3em}
+
+/* ===== نسخة ١٢ ساعة ===== */
+.ch-h{border-top:3pt solid var(--k);border-bottom:.8pt solid var(--k);padding:3px 0;break-after:avoid}
+.map + .chap,.method{break-before:page}
+.lead .cover h1{font-size:15.5pt}
+.how{grid-template-columns:1fr 1.4fr 1.2fr}
+.sched{font-size:9.6pt}
+.sched .r,.sched .ck{text-align:center;width:1.8em}
+.sched .t{white-space:nowrap;width:3.2em;text-align:center;font-family:Kufi;font-size:8.4pt}
+.bigs{break-before:page}
+.bigs h2,.map h2{font-size:11pt;margin:0 0 5px;border-bottom:1.2pt solid var(--b);color:var(--b)}
+.bi{display:flex;gap:7px;border:1pt solid var(--b);background:var(--bb);border-radius:5px;padding:3px 8px;margin:0 0 5px;break-inside:avoid;font-size:9.8pt;line-height:1.5}
+.bi .bn{font-family:Kufi;font-size:13pt;color:var(--b);min-width:1.2em}
+.bi h4{font-family:Kufi;font-size:9.8pt;margin:0}
+.bi p{margin:0}
+.map{break-before:page;column-count:2;column-gap:6mm;column-rule:.4pt solid #ccc;font-size:9pt;line-height:1.45}
+.map h2{column-span:all}
+.mu{break-inside:avoid-column;margin-bottom:5px}
+.mu h3{font-family:Kufi;font-size:9.6pt;margin:3px 0 1px;background:none;border-bottom:.8pt solid var(--k)}
+.mu ul{list-style:none;padding:0;margin:0}
+.mu li{padding:1px 0;border-bottom:.3pt dotted #bbb}
+.mu li b{font-family:Kufi;font-size:8.4pt}
+.cnt{display:inline-block;border:.8pt solid var(--k);border-radius:50%;min-width:1.45em;text-align:center;margin:0 3px;font-size:8pt;line-height:1.4}
+.mu li.ne{color:var(--o)}
+.mu li.ne::first-letter{font-weight:700}
+.hw.ap{border:.9pt dashed var(--o);border-radius:4px;padding:2px 7px}
+.hawlia li strong:first-child{font-family:Kufi}
