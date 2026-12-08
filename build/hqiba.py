@@ -315,6 +315,8 @@ def main():
         encoding="utf-8")
     (site / "index.html").write_text(page(
         "حقيبة مراجعة مناهج البحث",
+        '\n<script>try{var t=(JSON.parse(localStorage.getItem(\'mnahj-hqiba-v1\'))||{}).theme;'
+        'if(t)document.documentElement.setAttribute(\'data-theme\',t)}catch(e){}</script>'
         '\n<link rel="stylesheet" href="web.css"><script defer src="web.js"></script>',
         '<main class="doc">' + content + '</main>'), encoding="utf-8")
     (ROOT / "files" / "مناهج-البحث-مرجع.md").write_text(kb(chs), encoding="utf-8")
