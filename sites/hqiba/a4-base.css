@@ -99,7 +99,8 @@ small{font-size:.85em}
 #steps{page:cover;break-after:page}
 #sched,#bigs{break-before:page;break-after:page}
 #map{break-before:page;page:mapp}
-#u1{break-before:page}
+/* كل وحدة تبدأ صفحة جديدة؛ فلا رؤوس فصول يتيمة */
+.chap{break-before:page}
 #method,#hawlia{break-before:page}
 .hawlia{column-count:2;column-gap:6mm;column-rule:.4pt solid var(--line-soft)}
 .hawlia > h1{column-span:all}
@@ -242,21 +243,23 @@ table.sched{width:100%;border-collapse:collapse;font-size:9.6pt;line-height:1.45
 /* ==========================================================
    ٤. الفصول
    ========================================================== */
-.chap{margin:0 0 6mm}
+.chap{margin:0}
+/* افتتاحية الوحدة: أول الصفحة دائمًا */
 .ch-h{
-  display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;column-gap:3mm;
-  border-top:2.4pt solid var(--ink);border-bottom:.7pt solid var(--ink);
-  padding:2mm 0 1.8mm;margin:0 0 3.5mm;break-inside:avoid
+  display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:4mm;row-gap:.6mm;
+  border-top:3pt solid var(--ink);border-bottom:.7pt solid var(--ink);
+  padding:3mm 0 2.4mm;margin:0 0 4mm;break-inside:avoid;position:relative
 }
+.ch-h::after{content:"";position:absolute;inset-inline:0;top:.9mm;border-top:.5pt solid var(--ink)}
 .ch-h .no{
-  display:grid;place-items:center;width:10mm;height:10mm;border-radius:50%;
-  background:var(--ink);color:#fff;font-size:15pt;font-weight:800;line-height:1;padding-top:.6mm
+  grid-row:1/3;display:grid;place-items:center;width:13mm;height:13mm;border-radius:50%;
+  background:var(--ink);color:#fff;font-size:19pt;font-weight:800;line-height:1;padding-top:.8mm
 }
-.ch-h h1{font-size:13.5pt;font-weight:800;line-height:1.3}
-.ch-h .src{font-size:8pt;font-weight:500;color:var(--mute);white-space:nowrap}
-.ch-h .boxes{display:flex;gap:1mm}
+.ch-h h1{grid-column:2;grid-row:1;font-size:17pt;font-weight:800;line-height:1.25;text-wrap:balance}
+.ch-h .src{grid-column:2;grid-row:2;font-size:8.4pt;font-weight:500;color:var(--mute);white-space:nowrap}
+.ch-h .boxes{grid-column:3;grid-row:1/3;display:flex;gap:1.2mm}
 .ch-h .boxes i{
-  font-style:normal;font-size:9pt;font-weight:700;width:6mm;height:6mm;display:grid;place-items:center;
+  font-style:normal;font-size:9.5pt;font-weight:700;width:6.5mm;height:6.5mm;display:grid;place-items:center;
   border:.8pt solid var(--line);border-radius:1mm;line-height:1;color:var(--mute)
 }
 
@@ -269,7 +272,3 @@ table.sched{width:100%;border-collapse:collapse;font-size:9.6pt;line-height:1.45
 .mu li{-webkit-column-break-inside:avoid}
 .body > p{text-align:justify}
 /* لا column-span:all للجداول: في Paged.js تدفع العمود السابق للمُمتد إلى الصفحة التالية فتترك صفحات نصف فارغة */
-
-/* منع رأس الفصل اليتيم: Paged.js لا يدعم break-after:avoid، فنحجز ٤٠ مم شبحية بعد الرأس، وما بقي يتيمًا يكتبه build/print.js في breaks.css */
-.ch-wrap{break-inside:avoid;display:flow-root}
-.ch-keep{height:40mm;margin-bottom:-40mm}

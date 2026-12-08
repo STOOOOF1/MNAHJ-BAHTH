@@ -16,32 +16,17 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 
   }).listen(0);
   const port = srv.address().port;
   const b = await chromium.launch();
-  const BREAKS = path.join(ROOT, 'breaks.css');
-  fs.writeFileSync(BREAKS, '/* يكتبه build/print.js: وحدات يبقى رأسها يتيمًا في آخر الصفحة فتبدأ صفحة جديدة */\n');
-  const ids = [];
-  let p, n;
-  for (let pass = 0; pass < 4; pass++) {
-    p = await b.newPage();
-    p.on('pageerror', e => console.error('pageerror:', e.message));
-    await p.goto(`http://localhost:${port}/a4.html`);
-    await p.waitForSelector('.pagedjs_pages .pagedjs_page', { timeout: 60000 });
-    n = -1; // انتظر حتى يثبت عدد الصفحات
-    for (;;) {
-      await p.waitForTimeout(800);
-      const m = await p.locator('.pagedjs_page').count();
-      if (m === n) break;
-      n = m;
-    }
-    // رأس فصل في آخر صفحة بلا متن بعده
-    const orphans = await p.evaluate(() => [...document.querySelectorAll('.pagedjs_page')].flatMap(pg => {
-      const ch = [...pg.querySelectorAll('.chap')].pop();
-      return ch && !ch.querySelector('.body') && ch.querySelector('.ch-wrap') ? [ch.id] : [];
-    }));
-    if (!orphans.length) break;
-    ids.push(...orphans);
-    console.log('orphan headers:', orphans.join(' '));
-    fs.writeFileSync(BREAKS, fs.readFileSync(BREAKS, 'utf8') + orphans.map(i => `#${i}{break-before:page}`).join('\n') + '\n');
-    await p.close();
+  // كل وحدة تبدأ صفحة جديدة (a4-base.css)، فلا رؤوس يتيمة تحتاج معالجة
+  const p = await b.newPage();
+  p.on('pageerror', e => console.error('pageerror:', e.message));
+  await p.goto(`http://localhost:${port}/a4.html`);
+  await p.waitForSelector('.pagedjs_pages .pagedjs_page', { timeout: 60000 });
+  let n = -1; // انتظر حتى يثبت عدد الصفحات
+  for (;;) {
+    await p.waitForTimeout(800);
+    const m = await p.locator('.pagedjs_page').count();
+    if (m === n) break;
+    n = m;
   }
   await p.evaluate(() => document.fonts.ready);
   await p.pdf({ path: out, printBackground: true, preferCSSPageSize: true });
