@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الاختبار التحريري · مناهج البحث الاقتصادي</title>
+<style>
+@font-face{font-family:Naskh;src:url(../../build/fonts/noto-naskh-arabic-arabic-400-normal.woff2);font-weight:400}
+@font-face{font-family:Naskh;src:url(../../build/fonts/noto-naskh-arabic-arabic-700-normal.woff2);font-weight:700}
+@font-face{font-family:Kufi;src:url(../../build/fonts/noto-kufi-arabic-arabic-500-normal.woff2);font-weight:500}
+@font-face{font-family:Kufi;src:url(../../build/fonts/noto-kufi-arabic-arabic-700-normal.woff2);font-weight:700}
+:root{--ink:#16202a;--mute:#5b6670;--line:#d9dee3;--acc:#2c5d9e;--ok:#2e7d4f;--bg:#f6f7f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.8 Naskh,serif}
+h1,h2,h3,button,.k,.tag,label{font-family:Kufi,sans-serif}
+main{max-width:860px;margin:0 auto;padding:22px 16px 80px}
+header h1{font-size:24px;margin:0}
+header p{margin:.3em 0;color:var(--mute);font-size:15px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:14px 0}
+.rules li{margin:.2em 0}
+.q h2{font-size:16px;margin:0 0 6px;display:flex;gap:8px;align-items:baseline}
+.q h2 .n{background:var(--ink);color:#fff;border-radius:6px;padding:0 8px;font-size:14px}
+.q h2 .m{margin-inline-start:auto;font-size:13px;color:var(--mute);font-weight:500}
+.q p{margin:0 0 8px;font-size:17px}
+.tag{font-size:12px;color:var(--acc);border:1px solid var(--acc);border-radius:20px;padding:0 8px;margin-inline-start:6px}
+textarea{width:100%;min-height:190px;font:16px/1.8 Naskh,serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;resize:vertical;background:#fcfcfd}
+textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+.wc{font-size:12px;color:var(--mute);text-align:left;font-family:Kufi}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;z-index:5}
+button{font-size:15px;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;background:var(--ink);color:#fff}
+button.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.go{background:var(--ok)}
+#status{font-size:13px;color:var(--mute);font-family:Kufi}
+dialog{max-width:760px;width:94%;border:0;border-radius:12px;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog ol li{margin:.3em 0}
+#out{width:100%;height:160px;font:12px/1.5 monospace;direction:rtl}
+.who{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.who input{font:16px Naskh;padding:6px 10px;border:1px solid var(--line);border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <p class="k">مقرر قصد ٥٢٠٠ · ماجستير الاقتصاد الإسلامي</p>
+  <h1>الاختبار التحريري الشامل · مناهج البحث الاقتصادي</h1>
+  <p>عشرة أسئلة مقالية على الوحدات العشر · الدرجة من ١٠٠ · الزمن المقترح ساعتان</p>
+</header>
+
+<section class="card rules">
+  <h3 style="margin:0 0 6px;font-size:16px">التعليمات</h3>
+  <ol>
+    <li>أغلق الحقيبة والمذكرة، واكتب من ذاكرتك. ساعتان على ساعة الحائط.</li>
+    <li>ابنِ كل إجابة بالمنهجية: مقدمة سطرين ← عرض مرقّم ← خاتمة سطرين.</li>
+    <li>إجاباتك تُحفظ تلقائيًا في هذا المتصفح، فلا تخش إعادة تحميل الصفحة.</li>
+    <li>في النهاية اضغط «انسخ برومبت التصحيح»، والصقه في أي ذكاء اصطناعي (ChatGPT أو Gemini أو Claude)، فيصحّحه كأستاذ جامعي من المذكرة نفسها.</li>
+  </ol>
+  <div class="who"><label for="name">اسم الطالب:</label><input id="name" placeholder="اختياري"></div>
+</section>
+
+<div id="qs"></div>
+</main>
+
+<div class="bar">
+  <button class="go" id="copy">انسخ برومبت التصحيح</button>
+  <button class="sec" id="dl">تنزيل البرومبت ملفًّا</button>
+  <button class="sec" id="clear">مسح الإجابات</button>
+  <span id="status"></span>
+</div>
+
+<dialog id="dlg">
+  <h3 style="margin-top:0">نُسخ البرومبت ✓</h3>
+  <ol>
+    <li>افتح ChatGPT أو Gemini أو Claude في محادثة جديدة.</li>
+    <li>الصق النص كله وأرسله. هو طويل لأنه يحمل المذكرة كاملة، وهذا مقصود.</li>
+    <li>سيعطيك الدرجة لكل سؤال، وسبب كل خصم برقم الصفحة، والمجموع، وخطة علاج.</li>
+  </ol>
+  <p style="font-size:14px;color:#5b6670">إن لم يُنسخ تلقائيًا فانسخه من هنا:</p>
+  <textarea id="out" readonly></textarea>
+  <p style="text-align:left"><button id="close">إغلاق</button></p>
+</dialog>
+
+<script src="kb.js"></script>
+<script>
+// كل سؤال: الوحدة، النص، النوع، عناصر الإجابة (سلّم التصحيح) بإحالات صفحات المذكرة
+const Q = [
+ {u:1, type:"عرّف · اشرح", q:"عرّف البحث العلمي، واذكر الخصائص المشتركة في تعريفاته، ثم بيّن منهجية التفكير العلمي.",
+  key:["تعريف البحث العلمي بلفظ المذكرة (ص 3-4)","الخصائص الثلاث المشتركة: منظم يتبع منهجًا، يهدف إلى حقائق أو حلول، فيه اختبار وفحص للمعلومات (ص 4)","منهجية التفكير العلمي بنقاطها الثلاث: الأدلة والبراهين لا التحيزات، جمع الأدلة ثم الحكم، فحص الارتباط وعدم التسرع في السببية (ص 3)"]},
+ {u:2, type:"عدّد · اشرح", q:"عدّد أخلاقيات البحث العلمي كما وردت في المذكرة، ثم اشرح اثنتين منها بالتفصيل، واذكر صفات الباحث.",
+  key:["الأخلاقيات السبع كاملة بأسمائها (ص 8-10)","شرح اثنتين منها بعناصرهما كما في المذكرة (ص 8-10)","صفات الباحث الست (ص 10-11)"]},
+ {u:3, type:"قارن", q:"قارن بين البحث النوعي (الكيفي) والبحث الكمي من حيث التعريف والهدف والخصائص والعيوب، ثم بيّن مبررات البحث المختلط وتصاميمه.",
+  key:["تعريف النوعي وخصائصه وعيوبه (ص 15-16)","تعريف الكمي وهدفه وخصائصه (ص 17-18)","تنظيم المقارنة في أوجه واضحة","مبررات المختلط الثلاثة وتصاميمه الثلاثة: الاستكشافي، والمتزامن (المثلث)، والتفسيري (ص 18-19)"]},
+ {u:4, type:"عدّد · فرّق", q:"عرّف المنهج الوصفي وعدّد أنواعه، واشرح منها دراسة الحالة، ثم فرّق بين المنهج الوصفي والمنهج التاريخي.",
+  key:["تعريف المنهج الوصفي ومجالاته (ص 21)","أنواعه الستة (ص 22-24)","دراسة الحالة: تعريفها وما تتميز به (ص 23-24)","التاريخي: تعريفه وارتباطه بالماضي، والفرق عن الوصفي المرتبط بظاهرة معاصرة (ص 20، 24)"]},
+ {u:5, type:"طبّق", q:"(سؤال تطبيقي) اختر موضوعًا في الاقتصاد الإسلامي، ثم صُغ له: مشكلة بحثية بالصياغة الاستفهامية، وعنوانًا، وسؤالين للبحث، وهدفين. واذكر المعايير التي راعيتها في كل صياغة.",
+  key:["صياغة المشكلة صياغة استفهامية صحيحة، مع معايير الصياغة (ص 33-35)","عنوان يحقق معايير العنوان (ص 35-36)","أسئلة تحقق معايير الأسئلة وترتبط بالأهداف (ص 36-38)","أهداف تحقق معايير الأهداف (ص 38)","ذكر المعايير المستعملة صراحة","سلامة الموضوع ومناسبته للاقتصاد الإسلامي (تطبيق)"]},
+ {u:6, type:"عرّف · طبّق", q:"عرّف المتغير، وفرّق بين المتغير المستقل والتابع، ثم صُغ لموضوع اقتصادي فرضية موجهة وأخرى غير موجهة، واذكر معايير الفرضية الجيدة.",
+  key:["تعريف المتغير (ص 39)","المستقل والتابع وقاعدة السبق (ص 40)","فرضية موجهة صحيحة وأخرى غير موجهة صحيحة (ص 44-45)","معايير صياغة الفرضية الجيدة (ص 45-46)"]},
+ {u:7, type:"اشرح · ناقش", q:"اشرح مصادر المعرفة الثلاثة في الرؤية الإسلامية (النقل والعقل والحس)، وبيّن العلاقة بين العقل والنقل، وبين العقل والحس.",
+  key:["النقل: يقينيته واختصاصاته (ص 49-50)","العقل: معانيه ودوره وحدوده (ص 50-51)","الحس وتكامله مع غيره (ص 51)","العلاقة بين العقل والنقل وقول ابن تيمية (ص 51-52)","العلاقة بين العقل والحس (ص 52)"]},
+ {u:8, type:"قارن", q:"قارن بين المقابلة الشخصية والاستبانة من حيث التعريف والأنواع والمزايا والعيوب، ثم عرّف الصدق والثبات وبيّن العلاقة بينهما.",
+  key:["تعريف المقابلة وأنواعها ومزاياها وعيوبها (ص 59-61)","تعريف الاستبانة وأنواعها ومزاياها وعيوبها (ص 61-63)","تعريف الصدق وأنواعه (ص 66)","تعريف الثبات وطرقه (ص 67)","العلاقة بين الصدق والثبات (ص 67)"]},
+ {u:9, type:"فرّق · اشرح", q:"فرّق بين العينات الاحتمالية وغير الاحتمالية، واشرح العينة الطبقية والعينة الحصصية، ثم اذكر العوامل التي يعتمد عليها تحديد حجم العينة.",
+  key:["تعريف الاحتمالية وغير الاحتمالية والفرق بينهما (ص 74-76)","العينة الطبقية: طريقتها (ص 75-76)","العينة الحصصية: خطواتها (ص 78)","عوامل تحديد حجم العينة (ص 79-80)"]},
+ {u:10, type:"تركيبي", q:"(سؤال تركيبي) باحث يريد دراسة «أثر التمويل بالمرابحة على ربحية المصارف الإسلامية». بيّن له: نوع البحث بحسب البيانات وبحسب الغرض، والمنهج المناسب، وأداة جمع البيانات، ونوع العينة، وأساليب تحليل البيانات المناسبة، ثم وثّق له مرجعًا (كتابًا) في قائمة المراجع بطريقة صحيحة.",
+  key:["تحديد نوع البحث بحسب البيانات والغرض مع التعليل (الوحدة 3، ص 12-18)","اختيار المنهج المناسب مع التعليل (الوحدة 4، ص 19-29)","أداة جمع بيانات مناسبة مع التعليل (الوحدة 8)","نوع عينة مناسب مع التعليل (الوحدة 9)","أساليب التحليل الإحصائي المناسبة كالوصفي والارتباط والانحدار (ص 87-92)","توثيق مرجع كتاب بصيغة صحيحة (ص 95-99)"]}
+];
+const KEY = "mnahj-exam-v1";
+const st = JSON.parse(localStorage.getItem(KEY) || "{}");
+const qs = document.getElementById("qs");
+const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+Q.forEach((x, i) => {
+  const c = document.createElement("section");
+  c.className = "card q";
+  c.innerHTML = `<h2><span class="n">${ar(i + 1)}</span> الوحدة ${ar(x.u)}<span class="tag">${x.type}</span><span class="m">١٠ درجات</span></h2>
+  <p>${x.q}</p><textarea id="a${i}" placeholder="اكتب إجابتك هنا…"></textarea><div class="wc" id="w${i}"></div>`;
+  qs.appendChild(c);
+});
+const nameEl = document.getElementById("name");
+nameEl.value = st.name || "";
+const status = document.getElementById("status");
+function wc(i){const t=document.getElementById("a"+i).value.trim();document.getElementById("w"+i).textContent=t?ar(t.split(/\s+/).length)+" كلمة":"";}
+function save(){
+  const o = {name: nameEl.value, a: Q.map((_, i) => document.getElementById("a" + i).value)};
+  localStorage.setItem(KEY, JSON.stringify(o));
+  status.textContent = "حُفظ " + new Date().toLocaleTimeString("ar-SA", {hour:"2-digit", minute:"2-digit"});
+}
+Q.forEach((_, i) => {const t = document.getElementById("a" + i); t.value = (st.a || [])[i] || ""; wc(i); t.addEventListener("input", () => {wc(i); save();});});
+nameEl.addEventListener("input", save);
+
+function prompt(){
+  const ans = Q.map((x, i) => {
+    const a = document.getElementById("a" + i).value.trim();
+    return `### السؤال ${i + 1} (الوحدة ${x.u} · ${x.type} · 10 درجات)\n${x.q}\n\n**إجابة الطالب:**\n${a || "(لم يُجب)"}`;
+  }).join("\n\n");
+  const keys = Q.map((x, i) => `- **س${i + 1}:** ` + x.key.join(" · ")).join("\n");
+  return `أنت أستاذ جامعي متميز وصارم، تدرّس مقرر «مناهج البحث الاقتصادي» في برنامج ماجستير الاقتصاد الإسلامي. صحّح الاختبار التحريري أدناه.
+
+## قواعد التصحيح (ملزمة)
+1. المرجع الوحيد هو «مرجع المذكرة» المرفق في آخر هذه الرسالة. لا تصحّح من معلوماتك العامة. إذا كتب الطالب معلومة صحيحة خارج المذكرة فلا تخصم عليها ولا تعطها درجة.
+2. لكل سؤال 10 درجات موزعة هكذا:
+   - المعرفة 5: دقة التعريفات واكتمال القوائم بعددها الصحيح وبمصطلحات المذكرة.
+   - التفكير 2: الربط والتحليل والمقارنة، لا السرد فقط.
+   - التنظيم 2: مقدمة وعرض مرقّم وخاتمة، بلا حشو.
+   - التطبيق 1: مثال مناسب من الاقتصاد أو الاقتصاد الإسلامي.
+3. استعمل «عناصر الإجابة» المذكورة لكل سؤال سلّمًا لك. لكل عنصر ناقص أو خاطئ خصم، واذكر رقم صفحة المذكرة التي فيها الصواب.
+4. لا تجامل: الحشو والعبارات العامة لا تأخذ درجة، والخلط بين المفاهيم المتقاربة يُخصم عليه. السؤال الذي لم يُجب عنه درجته صفر.
+5. اقبل المعنى الصحيح وإن اختلف اللفظ عن المذكرة.
+
+## المطلوب منك بالترتيب
+1. جدول: رقم السؤال · المعرفة/5 · التفكير/2 · التنظيم/2 · التطبيق/1 · المجموع/10 · أهم سبب للخصم (ص).
+2. لكل سؤال: ما أصاب فيه الطالب، وما نقصه أو أخطأ فيه مع رقم الصفحة، ثم إجابة نموذجية مختصرة في نقاط من المذكرة.
+3. الدرجة الكلية من 100، والتقدير: ممتاز (90+)، جيد جدًا (80-89)، جيد (70-79)، مقبول (60-69)، ضعيف (دون 60).
+4. خطة علاج قصيرة: أهم 5 مواضع ضعف، ولكل موضع الصفحات التي يعيد قراءتها.
+
+## عناصر الإجابة (سلّم التصحيح)
+${keys}
+
+## الاختبار وإجابات الطالب${nameEl.value.trim() ? " (" + nameEl.value.trim() + ")" : ""}
+${ans}
+
+---
+
+## مرجع المذكرة المعتمدة (المصدر الوحيد للتصحيح)
+${window.KB || "(تعذّر تحميل المرجع: افتح الموقع عبر الإنترنت)"}
+`;
+}
+const out = document.getElementById("out"), dlg = document.getElementById("dlg");
+document.getElementById("copy").onclick = async () => {
+  save();
+  const p = prompt();
+  out.value = p;
+  try { await navigator.clipboard.writeText(p); } catch (e) { out.select(); try { document.execCommand("copy"); } catch (_) {} }
+  dlg.showModal();
+};
+document.getElementById("dl").onclick = () => {
+  save();
+  const b = new Blob([prompt()], {type: "text/markdown;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(b); a.download = "تصحيح-اختبار-مناهج-البحث.md"; a.click();
+};
+document.getElementById("close").onclick = () => dlg.close();
+document.getElementById("clear").onclick = () => {
+  if (!confirm("مسح كل الإجابات؟")) return;
+  localStorage.removeItem(KEY);
+  Q.forEach((_, i) => {document.getElementById("a" + i).value = ""; wc(i);});
+  status.textContent = "مُسحت الإجابات";
+};
+</script>
+</body>
+</html>

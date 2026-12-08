@@ -227,6 +227,9 @@ def main():
 </body></html>"""
     (OUT / "hqiba.html").write_text(doc, encoding="utf-8")
     (ROOT / "files" / "مناهج-البحث-مرجع.md").write_text(kb(chs), encoding="utf-8")
+    ex = ROOT / "sites" / "exam"
+    ex.mkdir(parents=True, exist_ok=True)
+    (ex / "kb.js").write_text("window.KB = " + json.dumps(kb(chs), ensure_ascii=False) + ";\n", encoding="utf-8")
     (OUT / "essay.json").write_text(json.dumps(
         [dict(num=c["num"], title=short_title(c["title"]), essay=c["essay"]) for c in chs],
         ensure_ascii=False, indent=1), encoding="utf-8")
