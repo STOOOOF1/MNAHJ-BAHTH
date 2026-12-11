@@ -44,7 +44,10 @@
     }
     if (it.type === 'open') { it.no = OPEN.length + 1; OPEN.push(it.id); }
   }
-  MIXED.forEach((m, i) => addItem({ id: 'x' + i, part: null, type: 'mcq', mixed: true, q: m.q, o: m.o, a: 0, pg: m.pg, why: m.why, topic: m.topic }));
+  /* الحي الذي تقع فيه صفحة: أول جزء يشمل الصفحة (الأجزاء المتجاورة تشترك أحيانًا في صفحة الحد) */
+  const chOfPage = pg => { const p = PARTS.find(p => pg >= p.pg[0] && pg <= p.pg[1]); return p ? p.ch : null; };
+  MIXED.forEach((m, i) => addItem({ id: 'x' + i, part: null, type: 'mcq', mixed: true, q: m.q, o: m.o, a: 0, pg: m.pg, why: m.why, topic: m.topic, ch: chOfPage(m.pg) }));
+  const MIXED_IDS = MIXED.map((m, i) => 'x' + i);
   const CH = id => C.chapters.find(c => c.id === id);
 
   /* ================= الحالة والحفظ ================= */
@@ -103,9 +106,11 @@
   }
   function voicePrompt(pid) {
     const p = PART[pid], errs = errorsOfPart(pid);
+    const cases = MIXED_IDS.filter(id => ITEMS[id].pg >= p.pg[0] && ITEMS[id].pg <= p.pg[1]).slice(0, 3);
     return 'أريد أن تكون معلمي الصوتي في جزء «' + p.title + '» من مقرر مناهج البحث الاقتصادي (ماجستير الاقتصاد الإسلامي). اعتمد على «نص المذكرة» المرفق أدناه وحده، ولا تخرج عنه ولا تضف معلومات من خارجه.\n\n' +
       'قواعد الجلسة:\n١) لا يزيد كلامك في كل مرة عن دقيقة، ثم اسألني وانتظر جوابي.\n٢) ابدأ بسؤال قبلي واحد أخمّن جوابه قبل أي شرح، ثم أخبرني بالصواب باختصار.\n٣) اطلب مني استرجاعًا حرًّا: «قل كل ما تتذكره عن هذا الجزء».\n٤) صحّح الفجوات فقط: ما نقص من كلامي أو خالف النص، ولا تعِد ما أصبت فيه.\n٥) اسألني سؤال «لماذا؟» أو «كيف؟» يربط بين أفكار الجزء.\n٦) أعطني حالة تطبيقية اقتصادية من أمثلة المذكرة نفسها واسألني عنها.\n٧) اختم بـ«زبدة الجزء» في ٣–٥ نقاط، ثم بقائمة بما أخطأتُ فيه خلال الجلسة.\n٨) تكلم بالعربية الفصحى المبسطة.\n\n' +
       (errs.length ? 'أخطائي السابقة في هذا الجزء (ركّز عليها واسألني عنها مرة أخرى):\n' + errs.map((id, i) => AR(i + 1) + ') ' + strip(ITEMS[id].q) + ' — الصواب: ' + strip(itemAnswerText(ITEMS[id])) + ' (ص ' + ITEMS[id].pg + ')').join('\n') + '\n\n' : '') +
+      (cases.length ? 'حالات تطبيقية من المذكرة لهذا الجزء (استعمل منها في القاعدة ٦، واذكر الخيارات المتشابهة دون الصواب حتى أجيب):\n' + cases.map((id, i) => AR(i + 1) + ') ' + ITEMS[id].q + ' — الخيارات: ' + ITEMS[id].o.join('، ') + ' — الصواب: ' + ITEMS[id].o[0] + ' (ص ' + ITEMS[id].pg + ')').join('\n') + '\n\n' : '') +
       'نص المذكرة (' + pgTxt(p.pg[0], p.pg[1]) + '):\n' + notesText(p.pg[0], p.pg[1]) + '\n\nابدأ الآن بالسؤال القبلي.';
   }
   function reviewPrompt(mode) {
@@ -183,6 +188,8 @@
   let view = null; /* حالة الشاشة الجارية (جلسة أسئلة) */
   function go(h) { if (location.hash === h) route(); else location.hash = h; }
   window.addEventListener('hashchange', route);
+  /* رابط إلى الصفحة الحالية نفسها (مثل «الاختبار الشامل» من صفحة نتيجته) لا يطلق hashchange؛ فنعيد العرض يدويًا */
+  document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[href^="#"]'); if (a && a.getAttribute('href') === location.hash) { e.preventDefault(); route(); } });
   function route() {
     const h = location.hash.replace(/^#\/?/, '');
     const [a, b, c] = h.split('/');
@@ -193,7 +200,7 @@
     if (a === 'round') return round(b);
     if (a === 'errors') return errorsPage();
     if (a === 'exam') return examPage();
-    if (a === 'mixed') return mixedPage();
+    if (a === 'mixed') return mixedPage(b ? +b : null);
     if (a === 'about') return aboutPage();
     home();
   }
@@ -245,7 +252,8 @@
     const ch = CH(cid); if (!ch) return home();
     const i = C.chapters.indexOf(ch);
     app.innerHTML = '<div class="crumbs"><a href="#/">الرئيسية</a> ‹ الحي ' + ORD[i] + '</div>' +
-      '<section class="card" style="border-top:6px solid ' + COLORS[i] + '"><h1>' + esc(ch.name) + '</h1><p class="small muted" style="margin:0">' + esc(ch.intro || '') + '</p></section>' +
+      '<section class="card" style="border-top:6px solid ' + COLORS[i] + '"><h1>' + esc(ch.name) + '</h1><p class="small muted" style="margin:0">' + esc(ch.intro || '') + '</p>' +
+      (mixedOf(cid).length ? '<a class="btn mixed-link" href="#/mixed/' + cid + '">🔀 حالات مخلوطة من هذا الحي (' + AR(mixedOf(cid).length) + ')</a>' : '') + '</section>' +
       ch.lessons.map((l, k) => {
         const s = pstate(l.id), b = BANK.parts[l.id];
         const cls = s.done ? 'done' : (s.pre || s.read || s.recall) ? 'started' : '';
@@ -342,7 +350,7 @@
       const solved = n - q.length - 1;
       const div = document.createElement('div'); div.className = 'card';
       const prog = '<div class="progress"><span>' + AR(Math.min(solved + 1, n)) + '/' + AR(n) + '</span><div class="bar"><i style="width:' + Math.round(solved / n * 100) + '%"></i></div>' + (o.timerEl ? '' : '') + '</div>';
-      const tag = o.tag === 'pre' ? '<span class="tag pre">تخمين قبلي</span>' : retry ? '<span class="tag retry">إعادة: أخطأته قبل قليل</span>' : '<span class="tag">' + (it.type === 'short' ? 'تعريف / فرق' : it.mixed ? 'حالة مخلوطة' : 'اختيار من متعدد') + '</span>';
+      const tag = o.tag === 'pre' ? '<span class="tag pre">تخمين قبلي</span>' : retry ? '<span class="tag retry">إعادة: أخطأته قبل قليل</span>' : '<span class="tag' + (it.mixed ? ' mixed' : '') + '">' + (it.type === 'short' ? 'تعريف / فرق' : it.mixed ? 'حالة مخلوطة · ' + esc(it.topic || '') : 'اختيار من متعدد') + '</span>';
       div.innerHTML = prog + '<div class="qmeta">' + tag + '<span class="pg">ص' + AR(it.pg) + '</span></div><div class="q">' + esc(it.q) + '</div><div class="body"></div>';
       host.appendChild(div);
       const body = div.querySelector('.body');
@@ -412,7 +420,7 @@
       (pend ? '<div class="btns" style="margin-top:10px"><a class="btn coral" href="#/round/now">ثبّتها الآن في جولة</a></div>' : '') + '</div>' +
       '<div class="card">' + (ids.length ? ids.map(id => {
         const it = ITEMS[id], r = S.it[id], p = it.part ? PART[it.part] : null;
-        return '<div class="errrow"><div class="q">' + esc(it.q) + '</div><div class="small"><b>الصواب:</b> ' + esc(strip(itemAnswerText(it))) + '</div><div class="stats"><span class="pill no">أخطأت ' + AR(r.w) + '×</span><span class="pill">آخر جولة: ' + (RLABEL[r.l] || r.l || '—') + '</span>' + (r.f === 1 ? '<span class="pill ok">ثبت ✓</span>' : '<span class="pill gold">لم يثبت</span>') + '<span class="pg">ص' + AR(it.pg) + '</span>' + (p ? '<a class="pill" href="#/p/' + p.id + '/read">' + esc(p.title) + '</a>' : '') + '</div></div>';
+        return '<div class="errrow"><div class="q">' + esc(it.q) + '</div><div class="small"><b>الصواب:</b> ' + esc(strip(itemAnswerText(it))) + '</div><div class="stats"><span class="pill no">أخطأت ' + AR(r.w) + '×</span><span class="pill">آخر جولة: ' + (RLABEL[r.l] || r.l || '—') + '</span>' + (r.f === 1 ? '<span class="pill ok">ثبت ✓</span>' : '<span class="pill gold">لم يثبت</span>') + '<span class="pg">ص' + AR(it.pg) + '</span>' + (p ? '<a class="pill" href="#/p/' + p.id + '/read">' + esc(p.title) + '</a>' : it.mixed ? '<span class="pill">🔀 ' + esc(it.topic || 'حالة مخلوطة') + '</span>' : '') + '</div></div>';
       }).join('') : '<p class="muted" style="margin:0">لا أخطاء مسجلة بعد. كل سؤال تخطئه يظهر هنا مع عدد مرات الخطأ وآخر جولة.</p>') + '</div>';
     $('#mv').onclick = () => { const t = reviewPrompt('voice'); t ? copy(t, 'مراجعة الصباح') : toast('لا أخطاء بعد'); };
     $('#mw').onclick = () => { const t = reviewPrompt('write'); t ? copy(t, 'مراجعة الصباح') : toast('لا أخطاء بعد'); };
@@ -423,7 +431,7 @@
   function examPage() {
     view = null; clearInterval(examTimer);
     app.innerHTML = '<div class="crumbs"><a href="#/">الرئيسية</a> ‹ الاختبار الشامل</div><h1>📝 الاختبار الشامل</h1>' +
-      '<div class="card"><p class="small">يُسحب من الأحياء الستة بالصيغ الثلاث: اختيار من متعدد، وتعريف أو فرق، ومقالي تطبيقي. يُصحَّح الاختيار والتعريف فورًا، ويُصدَّر المقالي ببرومبت التصحيح.</p>' +
+      '<div class="card"><p class="small">يُسحب من الأحياء الستة بالصيغ الثلاث: اختيار من متعدد (ومنه حالات مخلوطة تطبيقية)، وتعريف أو فرق، ومقالي تطبيقي. يُصحَّح الاختيار والتعريف فورًا، ويُصدَّر المقالي ببرومبت التصحيح.</p>' +
       '<label class="small"><b>الحجم</b></label><div class="grid3" id="sz"><button class="btn" data-n="12">قصير ١٢</button><button class="btn primary" data-n="24">متوسط ٢٤</button><button class="btn" data-n="36">طويل ٣٦</button></div>' +
       '<label class="small" style="display:block;margin-top:10px"><b>المؤقت (اختياري)</b></label><div class="grid3" id="tm"><button class="btn primary" data-m="0">بلا مؤقت</button><button class="btn" data-m="20">٢٠ دقيقة</button><button class="btn" data-m="45">٤٥ دقيقة</button></div>' +
       '<div class="btns" style="margin-top:14px"><button class="btn spring big block" id="startEx">ابدأ الاختبار</button></div></div>';
@@ -433,11 +441,13 @@
     $('#startEx').onclick = () => runExam(n, mins);
   }
   function runExam(n, mins) {
-    /* توزيع متوازن على الأحياء: نصف اختيار، وربع تعريف، وربع مقالي */
+    /* توزيع متوازن على الأحياء: نحو سدس مقالي، وربع تعريف، والباقي اختيار؛ وثلث الاختيار حالات مخلوطة (تداخل) تُقدَّم منها ما لم يثبت */
     const nO = Math.max(2, Math.round(n / 6)), nS = Math.max(2, Math.round(n / 4)), nM = n - nO - nS;
+    const nX = Math.min(MIXED_IDS.length, Math.round(nM / 3));
     const byCh = f => C.chapters.map(ch => shuffle(Object.values(ITEMS).filter(it => it.part && PART[it.part].ch === ch.id && f(it)).map(it => it.id)));
     const take = (lists, k) => { const out = []; let i = 0; while (out.length < k && lists.some(l => l.length)) { const l = lists[i++ % lists.length]; if (l.length) out.push(l.shift()); } return out; };
-    const mcq = take(byCh(it => it.type === 'mcq'), nM), sh = take(byCh(it => it.type === 'short'), nS), op = take(byCh(it => it.type === 'open' && it.kind === 'why'), nO);
+    const mx = shuffle(MIXED_IDS.filter(id => !mastered(id))).concat(shuffle(MIXED_IDS.filter(id => mastered(id)))).slice(0, nX);
+    const mcq = take(byCh(it => it.type === 'mcq'), nM - mx.length).concat(mx), sh = take(byCh(it => it.type === 'short'), nS), op = take(byCh(it => it.type === 'open' && it.kind === 'why'), nO);
     const auto = shuffle(mcq.concat(sh));
     const res = {};
     app.innerHTML = '<div class="crumbs"><a href="#/exam">الاختبار الشامل</a></div><div class="card tint-sky" style="padding:10px 14px;display:flex;justify-content:space-between;align-items:center"><b>القسم الأول: ' + AR(auto.length) + ' سؤالًا آليًا</b>' + (mins ? '<span class="timer" id="tmr"></span>' : '') + '</div><div id="qhost"></div>';
@@ -450,8 +460,8 @@
     const sess = runQueue($('#qhost'), auto, { ctx: 'exam', record: true, relearn: false, onAnswer: (id, ok) => res[id] = ok, onDone: () => finishAuto() });
     function finishAuto() {
       if (finished) return; finished = true; if (view === sess) view = null;
-      const right = auto.filter(id => res[id]).length, answered = Object.keys(res).length;
-      app.innerHTML = '<div class="crumbs"><a href="#/exam">الاختبار الشامل</a></div><div class="card done-hero"><h2>نتيجة القسم الآلي</h2><div class="big">' + AR(right) + ' / ' + AR(auto.length) + '</div><p class="small muted">أجبت عن ' + AR(answered) + '. الأخطاء دخلت سجل الأخطاء والجولات.</p></div>' +
+      const right = auto.filter(id => res[id]).length, answered = Object.keys(res).length, mxRight = mx.filter(id => res[id]).length;
+      app.innerHTML = '<div class="crumbs"><a href="#/exam">الاختبار الشامل</a></div><div class="card done-hero"><h2>نتيجة القسم الآلي</h2><div class="big">' + AR(right) + ' / ' + AR(auto.length) + '</div><p class="small muted">أجبت عن ' + AR(answered) + '' + (mx.length ? '، والحالات المخلوطة منها ' + AR(mxRight) + ' / ' + AR(mx.length) : '') + '. الأخطاء دخلت سجل الأخطاء والجولات.</p></div>' +
         '<h2>القسم الثاني: ' + AR(op.length) + ' أسئلة مقالية تطبيقية</h2><div id="opens"></div>' +
         '<div class="card tint-gold"><div class="copyrow"><button class="btn primary" id="cpEx">📋 انسخ الاختبار كاملًا للتصحيح</button></div><div id="paste"></div></div><div class="btns"><a class="btn" href="#/errors">سجل الأخطاء</a><a class="btn" href="#/">الرئيسية</a></div>';
       clearInterval(examTimer);
@@ -462,13 +472,18 @@
   }
 
   /* ================= الحالات المخلوطة ================= */
-  function mixedPage() {
-    const ids = Object.keys(ITEMS).filter(id => ITEMS[id].mixed);
-    app.innerHTML = '<div class="crumbs"><a href="#/">الرئيسية</a> ‹ الحالات المخلوطة</div><h1>🔀 حالات مخلوطة</h1><div class="card tint-sky small" style="padding:12px 14px">حالات تطبيقية تخلط المفاهيم المتشابهة من أحياء مختلفة، فتتدرب على التمييز بينها لا على تذكر الدرس فقط. ما تخطئه يعود في آخر الجولة ويدخل سجل الأخطاء.</div><div id="qhost"></div>';
-    if (!ids.length) { $('#qhost').innerHTML = '<div class="card">بنك الحالات المخلوطة يُضاف في المرحلة الثانية.</div>'; return; }
-    const pick = shuffle(ids.filter(id => !mastered(id))).slice(0, 20);
-    const list = pick.length ? pick : shuffle(ids).slice(0, 20);
-    runQueue($('#qhost'), list, { ctx: 'mixed', record: true, relearn: true, onDone: st => doneCard($('#qhost'), 'انتهت جولة الحالات', 'أصبت من أول مرة ' + AR(st.first) + ' من ' + AR(st.n) + '.', 'جولة أخرى', () => mixedPage()) });
+  const mixedOf = cid => MIXED_IDS.filter(id => ITEMS[id].ch === cid);
+  function mixedPage(cid) {
+    const ch = cid ? CH(cid) : null;
+    const ids = ch ? mixedOf(cid) : MIXED_IDS;
+    const title = ch ? 'حالات مخلوطة من الحي ' + ORD[C.chapters.indexOf(ch)] : 'حالات مخلوطة';
+    app.innerHTML = '<div class="crumbs"><a href="#/">الرئيسية</a> ‹ ' + (ch ? '<a href="#/d/' + cid + '">الحي ' + ORD[C.chapters.indexOf(ch)] + '</a> ‹ ' : '') + 'الحالات المخلوطة</div><h1>🔀 ' + title + '</h1><div class="card tint-sky small" style="padding:12px 14px">حالات تطبيقية تخلط المفاهيم المتشابهة من أحياء مختلفة، فتتدرب على التمييز بينها لا على تذكر الدرس فقط. ' + (ch ? 'هذه حالات صوابها في صفحات هذا الحي، وخياراتها من أحياء أخرى أحيانًا. ' : '') + 'ما تخطئه يعود في آخر الجولة ويدخل سجل الأخطاء.<div class="stats" style="margin-top:8px"><span class="pill">في البنك ' + AR(ids.length) + '</span><span class="pill ok">ثبت ' + AR(ids.filter(mastered).length) + '</span></div></div><div id="qhost"></div>';
+    if (!ids.length) { view = null; $('#qhost').innerHTML = '<div class="card">لا حالات مخلوطة هنا بعد.</div>'; return; }
+    /* جولة من ١٢ حالة: ما لم يثبت أولًا، ثم ما لم يُجرَّب، ثم الثابت إن لم يبق غيره */
+    const pend = shuffle(ids.filter(id => S.it[id] && S.it[id].f === 0)), fresh = shuffle(ids.filter(id => !S.it[id] || S.it[id].f === null));
+    let list = pend.concat(fresh).slice(0, 12);
+    if (!list.length) list = shuffle(ids).slice(0, 12);
+    runQueue($('#qhost'), list, { ctx: 'mixed', record: true, relearn: true, onDone: st => doneCard($('#qhost'), 'انتهت جولة الحالات', 'أصبت من أول مرة ' + AR(st.first) + ' من ' + AR(st.n) + '.', 'جولة أخرى', () => mixedPage(cid)) });
   }
 
   function aboutPage() {

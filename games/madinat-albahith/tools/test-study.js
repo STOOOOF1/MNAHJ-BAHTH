@@ -94,6 +94,71 @@ let fails = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if
   await page.goto(BASE + '#/exam'); await page.click('#sz button[data-n="12"]'); await page.click('#startEx');
   await page.waitForSelector('#qhost .card');
   ok(true, 'الاختبار الشامل يبدأ');
+  // الاختبار الشامل يتضمن حالات مخلوطة، ويُنهى بالمؤقت مع القسم المقالي وبرومبت التصحيح
+  await page.goto(BASE + '#/');
+  const ex = await page.evaluate(() => { const its = window.__study.ITEMS; const mixed = Object.keys(its).filter(i => its[i].mixed); return { n: mixed.length, bad: mixed.filter(i => { const it = its[i]; return !it.q || !Array.isArray(it.o) || it.o.length < 3 || !Number.isInteger(it.pg) || it.pg < 1 || it.pg > 99 || !it.why || !it.topic || !it.ch || new Set(it.o).size !== it.o.length; }).length, open: window.__study.OPEN.length }; });
+  ok(ex.n >= 60 && ex.bad === 0, 'بنك الحالات المخلوطة: ' + ex.n + ' حالة سليمة البنية (أخطاء البنية ' + ex.bad + ')');
+  ok(ex.open === 116, 'ترقيم الأسئلة المفتوحة ثابت (' + ex.open + ')');
+  for (const size of ['12', '24', '36']) {
+    await page.goto(BASE + '#/'); await page.goto(BASE + '#/exam'); await page.click('#sz button[data-n="' + size + '"]'); await page.click('#startEx');
+    await page.waitForSelector('#qhost .card');
+    const nMixedTag = await page.evaluate(() => document.querySelectorAll('#qhost .tag.mixed').length);
+    // نجيب كل الأسئلة ونعدّ الحالات المخلوطة التي ظهرت
+    let seenMixed = 0, guard2 = 0;
+    while (guard2++ < 60 && await page.locator('#qhost .card').count()) {
+      if (await page.locator('#qhost .tag.mixed').count()) seenMixed++;
+      const o = page.locator('#qhost .opt');
+      if (await o.count()) await o.first().click();
+      else { await page.locator('#qhost .body .btn.primary').first().click(); await page.click('[data-r="1"]'); }
+      await page.click('#qhost .btn.primary.block');
+    }
+    const after = await page.evaluate(() => ({ opens: document.querySelectorAll('#opens .card').length, hero: !!document.querySelector('.done-hero') }));
+    ok(seenMixed >= 2 && after.hero && after.opens >= 2, 'الاختبار ' + size + ': ' + seenMixed + ' حالات مخلوطة، و' + after.opens + ' أسئلة مقالية بعد القسم الآلي');
+    if (size === '12') {
+      await page.click('#cpEx');
+      const exClip = await page.evaluate(() => navigator.clipboard.readText());
+      ok(exClip.includes('عناصر الإجابة المطلوبة') && exClip.includes('#نتيجة صح='), 'تصدير مقالي الاختبار ببرومبت التصحيح');
+    }
+  }
+  // رابط «الاختبار الشامل» في صفحة النتيجة يعيد إلى إعداد الاختبار رغم أن العنوان لم يتغير
+  await page.click('.crumbs a[href="#/exam"]');
+  ok(await page.locator('#startEx').count() === 1, 'رابط الصفحة الحالية يعيد عرضها');
+  // المؤقت الاختياري
+  await page.goto(BASE + '#/'); await page.goto(BASE + '#/exam'); await page.click('#sz button[data-n="12"]'); await page.click('#tm button[data-m="20"]'); await page.click('#startEx');
+  await page.waitForSelector('#tmr');
+  ok(/⏱/.test(await page.textContent('#tmr')), 'المؤقت الاختياري يظهر');
+  // صفحة الحالات المخلوطة: تُحمَّل وتُجاب، والخاطئ يدخل سجل الأخطاء
+  await page.goto(BASE + '#/mixed'); await page.waitForSelector('#qhost .card');
+  ok(await page.locator('#qhost .tag.mixed').count() === 1, 'صفحة الحالات المخلوطة تعرض حالة');
+  const firstMixed = await page.evaluate(() => { const q = document.querySelector('#qhost .q').textContent; return Object.keys(window.__study.ITEMS).find(i => window.__study.ITEMS[i].q === q); });
+  const w0 = await page.evaluate(id => (window.__study.S.it[id] || { w: 0 }).w, firstMixed);
+  let mg = 0, wrongMixed = false;
+  while (mg++ < 40 && !(await page.locator('.done-hero').count())) {
+    const opts = page.locator('#qhost .opt');
+    const right = await page.evaluate(() => { const q = document.querySelector('#qhost .q').textContent; const it = Object.values(window.__study.ITEMS).find(x => x.q === q); return it.o[it.a]; });
+    const texts = await opts.allTextContents();
+    let idx = texts.indexOf(right);
+    if (!wrongMixed) { idx = (idx + 1) % texts.length; wrongMixed = true; }
+    await opts.nth(idx).click();
+    if (mg === 1) ok(await page.locator('#qhost .fb.no .small').count() >= 1, 'تعليل الحالة من المذكرة يظهر بعد الإجابة');
+    await page.click('#qhost .btn.primary.block');
+  }
+  ok(await page.locator('.done-hero').count() === 1, 'جولة الحالات المخلوطة تنتهي بعد إعادة الخاطئ');
+  const mrec = await page.evaluate(id => window.__study.S.it[id], firstMixed);
+  ok(mrec && mrec.w === w0 + 1 && mrec.f === 0 && mrec.l === 'mixed', 'الحالة الخاطئة مسجلة: زاد خطؤها واحدًا ولم تثبت (' + firstMixed + ')');
+  await page.goto(BASE + '#/errors'); await page.waitForSelector('.errrow');
+  const errHas = await page.evaluate(id => [...document.querySelectorAll('.errrow .q')].some(e => e.textContent === window.__study.ITEMS[id].q), firstMixed);
+  ok(errHas, 'الحالة المخلوطة الخاطئة تظهر في سجل الأخطاء');
+  await page.goto(BASE + '#/round/now'); await page.waitForSelector('#qhost .card');
+  ok(await page.evaluate(() => window.__study.ITEMS && document.querySelectorAll('#qhost .card').length === 1), 'جولة الآن تعمل مع الحالات المخلوطة');
+  // رابط الحي وحالاته
+  await page.goto(BASE + '#/d/5'); await page.waitForSelector('.mixed-link');
+  await page.click('.mixed-link'); await page.waitForSelector('#qhost .card');
+  const dOk = await page.evaluate(() => { const q = document.querySelector('#qhost .q').textContent; const it = Object.values(window.__study.ITEMS).find(x => x.q === q); return it.mixed && it.ch === 5; });
+  ok(dOk, 'حالات مخلوطة من هذا الحي تعرض حالات الحي');
+  // برومبت المذاكرة الصوتية يتضمن حالة تطبيقية لجزء العينات
+  await page.goto(BASE + '#/p/5-11/end'); await page.click('#cpVoice');
+  ok((await page.evaluate(() => navigator.clipboard.readText())).includes('حالات تطبيقية من المذكرة لهذا الجزء'), 'برومبت المذاكرة الصوتية يتضمن حالات تطبيقية من البنك');
   // المدينة
   await page.goto(BASE + 'city.html'); await page.waitForTimeout(1500);
   // مكتبة three.js تأتي من cdnjs، وقد تحجبها شبكة بيئة الفحص؛ فلا تُعدّ أخطاؤها هنا

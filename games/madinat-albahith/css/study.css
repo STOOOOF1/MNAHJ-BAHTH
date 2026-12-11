@@ -183,3 +183,7 @@ details.more summary { cursor: pointer; color: var(--teal-deep); font-weight: 70
 
 @media (min-width: 560px) { .lesson .cards4 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 380px) { body { font-size: 16.5px; } .grid3 { gap: 6px; } .round span { font-size: 14px; } }
+
+/* ===== الحالات المخلوطة (المرحلة الثانية) ===== */
+.tag.mixed { background: #f3f0ff; color: #6a55c8; max-width: 100%; white-space: normal; }
+.mixed-link { display: block; margin-top: 12px; text-align: center; text-decoration: none; }
