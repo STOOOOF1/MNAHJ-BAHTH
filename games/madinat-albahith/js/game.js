@@ -73,9 +73,8 @@
     const put = (tile, fn) => {
       const ox = (tile % COLS) * TS, oy = Math.floor(tile / COLS) * TS;
       for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
-        const c = fn(x, y, rnd());
-        if ((c[3] === undefined || c[3] === 255) && tile !== 10 && tile !== 31) { const e = (x === 0 || y === 0) ? 1.07 : (x === TS - 1 || y === TS - 1) ? .9 : 1; c[0] *= e; c[1] *= e; c[2] *= e; }
-        const i = ((oy + y) * atlas.width + ox + x) * 4;
+        const c = fn(x, y, .5); /* بلا ضجيج لكل نقطة: ألوان ناعمة */
+                const i = ((oy + y) * atlas.width + ox + x) * 4;
         img.data[i] = Math.max(0, Math.min(255, c[0])); img.data[i + 1] = Math.max(0, Math.min(255, c[1])); img.data[i + 2] = Math.max(0, Math.min(255, c[2])); img.data[i + 3] = c[3] === undefined ? 255 : c[3];
       }
     };
@@ -113,6 +112,29 @@
     put(30, (x, y, r) => nz([242, 246, 252], r, 10));
     put(31, (x, y, r) => [255, 255, 255]);
     g.putImageData(img, 0, 0);
+  })();
+  /* أطلس ناعم بدقة أعلى: تكبير بتنعيم ثم إضاءة حواف مستديرة لكل وجه، بلا بكسلات */
+  const HS = 4, HTS = TS * HS;
+  const atlasHi = document.createElement('canvas'); atlasHi.width = atlas.width * HS; atlasHi.height = atlas.height * HS;
+  (function smoothAtlas() {
+    const g = atlasHi.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    for (let t = 0; t < COLS * ROWS; t++) {
+      const sx = (t % COLS) * TS, sy = Math.floor(t / COLS) * TS, dx = sx * HS, dy = sy * HS;
+      g.save(); g.beginPath(); g.rect(dx, dy, HTS, HTS); g.clip();
+      /* نسخ مع حافة نقطة واحدة مكررة يمنع تسرّب ألوان الأوجه المجاورة عند التنعيم */
+      g.drawImage(atlas, sx, sy, TS, TS, dx - HS / 2, dy - HS / 2, HTS + HS, HTS + HS);
+      if (t !== 9 && t !== 10 && t !== 31) {
+        const hl = g.createLinearGradient(dx, dy, dx + HTS, dy + HTS);
+        hl.addColorStop(0, 'rgba(255,255,255,.16)'); hl.addColorStop(.5, 'rgba(255,255,255,0)'); hl.addColorStop(1, 'rgba(0,30,60,.07)');
+        g.fillStyle = hl; g.fillRect(dx, dy, HTS, HTS);
+        const r = HTS * .18, w = 3;
+        g.strokeStyle = 'rgba(0,30,60,.10)'; g.lineWidth = w * 2;
+        g.beginPath(); g.roundRect ? g.roundRect(dx, dy, HTS, HTS, r) : g.rect(dx, dy, HTS, HTS); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = w;
+        g.beginPath(); g.roundRect ? g.roundRect(dx + w * 1.5, dy + w * 1.5, HTS - w * 3, HTS - w * 3, r * .8) : g.rect(dx + w * 1.5, dy + w * 1.5, HTS - w * 3, HTS - w * 3); g.stroke();
+      }
+      g.restore();
+    }
   })();
 
   /* ================= العالم ================= */
@@ -288,7 +310,7 @@
 
   /* ================= THREE ================= */
   const canvas = $('#game');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   const scene = new THREE.Scene();
   const SKY_HORIZON = 0xdff3ff;
@@ -303,8 +325,8 @@
   scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe8d6, 1.0));
   const sun = new THREE.DirectionalLight(0xfff4e0, .45); sun.position.set(40, 80, 20); scene.add(sun);
 
-  const atlasTex = new THREE.CanvasTexture(atlas);
-  atlasTex.magFilter = THREE.NearestFilter; atlasTex.minFilter = THREE.NearestFilter; atlasTex.generateMipmaps = false;
+  const atlasTex = new THREE.CanvasTexture(atlasHi);
+  atlasTex.magFilter = THREE.LinearFilter; atlasTex.minFilter = THREE.LinearFilter; atlasTex.generateMipmaps = false;
   const matOpaque = new THREE.MeshBasicMaterial({ map: atlasTex, vertexColors: true });
   const matTrans = new THREE.MeshBasicMaterial({ map: atlasTex, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 
@@ -328,7 +350,7 @@
   const AOL = [.62, .76, .89, 1];
   const UVC = [[0, 0], [1, 0], [1, 1], [0, 1]];
   const opq = (x, y, z) => { const id = get(x, y, z); return id && !TR[id] ? 1 : 0; };
-  const EPS = .0008;
+  const EPS = 2 / (TS * HS * COLS); /* هامش نقطتين داخل كل وجه يمنع تسرّب الوجه المجاور مع التنعيم */
 
   const chunks = [];
   function buildChunk(cx, cz) {
@@ -663,9 +685,9 @@
   const HOT = [B.GRASS, B.PLANKS, B.BRICK, B.QUARTZ, B.GLASS, B.GOLD, B.LAMP, B.W_BLUE, B.W_GREEN];
   let hotSel = 0;
   function blockIcon(id) {
-    const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    const t = BLK[id].t; const tile = i => [(i % COLS) * TS, Math.floor(i / COLS) * TS];
-    const face = (ti, m, shade) => { g.setTransform(...m); const [sx, sy] = tile(ti); g.drawImage(atlas, sx, sy, TS, TS, 0, 0, TS, TS); if (shade) { g.fillStyle = 'rgba(0,0,0,' + shade + ')'; g.fillRect(0, 0, TS, TS); } };
+    const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'); g.imageSmoothingEnabled = true;
+    const t = BLK[id].t; const tile = i => [(i % COLS) * HTS, Math.floor(i / COLS) * HTS];
+    const face = (ti, m, shade) => { g.setTransform(...m); const [sx, sy] = tile(ti); g.drawImage(atlasHi, sx, sy, HTS, HTS, 0, 0, TS, TS); if (shade) { g.fillStyle = 'rgba(0,0,0,' + shade + ')'; g.fillRect(0, 0, TS, TS); } };
     face(t[0], [1.25, .625, -1.25, .625, 24, 4], 0);
     face(t[1], [1.25, .625, 0, 1.25, 4, 14], .22);
     face(t[1], [1.25, -.625, 0, 1.25, 24, 24], .38);
