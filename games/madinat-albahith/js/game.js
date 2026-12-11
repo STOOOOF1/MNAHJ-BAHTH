@@ -748,7 +748,7 @@
       pr.hidden = false;
     } else pr.hidden = true;
     const showHl = hit && !(target && target.kind === 'station' && hit && stationAt.get(key(hit.x, hit.y, hit.z)));
-    hl.visible = !!showHl && !paused;
+    hl.visible = !!showHl && !!target && !paused;
     if (hit) hl.position.set(hit.x + .5, hit.y + .5, hit.z + .5);
   }
   function interact() {
@@ -975,7 +975,7 @@
       if (!save.metGuide) { save.metGuide = true; persist(); addXP(10, 'لقاء مرشد المدينة'); }
       const body = '<p>أهلًا بك في <b>مدينة الباحث</b>. بُنيت هذه المدينة على <b>مذكرة مناهج البحث الاقتصادي</b> لبرنامج ماجستير الاقتصاد الإسلامي (د. عبد السلام أحمد سومر)، صفحةً صفحة؛ وتجد بجانب كل فكرة رقم صفحتها في المذكرة، وما زِدناه للتوضيح موسوم بـ«إضافة توضيحية».</p>' +
         '<h4>كيف تتعلم هنا؟</h4><ol><li>حول الساحة ستة أحياء، لكل محور من المذكرة حيّ بلونه، يصل إليه طريق مضاء بالمصابيح.</li><li>في كل حيّ <b>ألواح دروس</b> (مكعبات الكتب) مرتبة حول المركز؛ اقترب منها واضغط <b>E</b>. فوق كل لوح جوهرة تتحول إلى الأخضر حين تتم الدرس، وفي آخره سؤال سريع.</li><li>في كثير من الدروس <b>محاكيات</b>: اختيار المنهج، والتجربة والضابطة، وسحب العينات، وحجم العينة، وألفا كرونباخ، ومقاييس الإحصاء، والارتباط والانحدار، وترتيب الخطوات.</li><li>في وسط كل حيّ <b>مكعب الاختبار</b> ومناره. اجتز الاختبار بنسبة ٧٠٪ ليضيء المنار بالذهب.</li><li>في هذه القاعة: <b>جداول المقارنات الكبرى</b>، ولعبة <b>ميزان التصنيف</b> بست مجموعات، و<b>الشهادة</b> بعد اجتياز الأحياء الستة.</li></ol>' +
-        '<h4>الأحياء</h4>' + T2() + '<p>السهم الذهبي أعلى الشاشة يدلّك دائمًا على الهدف التالي، و«خريطة المنهج» (M) تنقلك إلى أي لوح مباشرة. ويمكنك أيضًا البناء والهدم بحرية، فالمكعبات الخاصة بالمنهج محمية.</p>';
+        '<h4>الأحياء</h4>' + T2() + '<p>السهم الذهبي أعلى الشاشة يدلّك دائمًا على الهدف التالي، و«خريطة المنهج» (M) تنقلك إلى أي لوح مباشرة.</p>';
       openSheet({ color: '#d99a22', title: 'مرشد المدينة', sub: 'مقدمة المذكرة وطريقة اللعب', body, foot: f => { f.append(document.createElement('span'), btn('ابدأ بالحيّ الأول', 'gold', closeSheet)); } });
       return;
     }
@@ -1393,11 +1393,11 @@
   let locked = false, dragMode = false, lockFailed = false;
   function requestLock() {
     if (isTouch || lockFailed) { dragMode = true; return; }
-    try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { lockFailed = true; dragMode = true; $('#clickhint').textContent = 'اسحب بالفأرة للنظر، وانقر للهدم أو القراءة'; }); } catch (e) { lockFailed = true; dragMode = true; }
+    try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => { lockFailed = true; dragMode = true; $('#clickhint').textContent = 'اسحب بالفأرة للنظر، وانقر للقراءة'; }); } catch (e) { lockFailed = true; dragMode = true; }
   }
   function releasePointer() { if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (e) { } } }
   document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; if (locked) { $('#clickhint').hidden = true; dragMode = false; } else if (!modalOpen && started) { $('#clickhint').hidden = false; } });
-  document.addEventListener('pointerlockerror', () => { lockFailed = true; dragMode = true; $('#clickhint').textContent = 'اسحب بالفأرة للنظر، وانقر للهدم أو القراءة'; });
+  document.addEventListener('pointerlockerror', () => { lockFailed = true; dragMode = true; $('#clickhint').textContent = 'اسحب بالفأرة للنظر، وانقر للقراءة'; });
   const look = (dx, dy, k) => { P.yaw -= dx * k; P.pitch = Math.max(-1.55, Math.min(1.55, P.pitch - dy * k)); };
   document.addEventListener('mousemove', e => { if (locked) look(e.movementX, e.movementY, .0023); });
 
@@ -1413,10 +1413,8 @@
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   function act(button) {
     if (paused) return;
-    if (button === 0) { if (!interact()) breakBlock(); }
-    else if (button === 2) placeBlock();
+    if (button === 0) interact(); /* أُخفيت أدوات البناء والهدم: المدينة للتجول والدروس */
   }
-  window.addEventListener('wheel', e => { if (!started || modalOpen) return; hotSel = (hotSel + (e.deltaY > 0 ? 1 : -1) + HOT.length) % HOT.length; renderHotbar(); }, { passive: true });
   window.addEventListener('keydown', e => {
     if (!started) return;
     if (modalOpen) { if (e.code === 'Escape') closeSheet(); return; }
@@ -1424,7 +1422,6 @@
     if (e.code === 'KeyM') { openMap(); return; }
     if (e.code === 'KeyF') { P.fly = !P.fly; P.vel.y = 0; toast(P.fly ? 'وضع الطيران: Space للصعود وShift للنزول' : 'عدت إلى المشي', 1); return; }
     if (e.code === 'KeyR' && e.shiftKey) { respawn(); return; }
-    if (/^Digit[1-9]$/.test(e.code)) { hotSel = +e.code.slice(5) - 1; renderHotbar(); return; }
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     keys.add(e.code);
   });
@@ -1449,7 +1446,6 @@
     hold('#tJump', () => touchUp = true, () => touchUp = false);
     hold('#tDown', () => touchDown = true, () => touchDown = false);
     hold('#tE', () => { if (!interact()) toast('اقترب من لوح أو مرشد', 1); });
-    hold('#tBreak', breakBlock); hold('#tPlace', placeBlock);
     hold('#tFly', () => { P.fly = !P.fly; P.vel.y = 0; $('#tFly').classList.toggle('hot', P.fly); });
   }
 
