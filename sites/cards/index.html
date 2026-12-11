@@ -63,6 +63,8 @@ button{font-family:inherit;cursor:pointer;border:none}
 .sheet .hd h3{font-size:17px;color:var(--teal);display:flex;justify-content:space-between;align-items:center}
 .sheet .list{overflow:auto;padding:6px 10px}
 .it{display:flex;gap:9px;align-items:center;width:100%;background:none;text-align:right;padding:10px 8px;border-bottom:1px solid #eef4f3;font-size:15px;color:var(--ink)}
+.itr{display:flex;align-items:center;border-bottom:1px solid #eef4f3}.itr .it{border-bottom:none;flex:1}
+.del{flex:none;background:var(--roseL);color:var(--rose);font-weight:800;font-size:12.5px;border-radius:99px;padding:5px 10px;margin-inline-start:4px;white-space:nowrap}
 .it .st{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;color:#fff}
 .it.d .st{background:var(--teal);border-color:var(--teal)}
 .it.cur{background:var(--goldL);border-radius:10px}
@@ -269,10 +271,10 @@ function show(id){
  const c=byId(cur),o=order(L),i=CARDS[L].findIndex(x=>x.id===cur)+1,left=CARDS[L].length-doneCount(L),isD=!!S.done[cur];
  $('main').innerHTML=`<div class="card"><div class="cin"><div class="meta"><span class="chap">${c.ch}</span><span class="pos">المستوى ${L} · بطاقة ${i} من ${CARDS[L].length} ${isD?'<span class="done-tag">✓ تمت</span>':''}</span></div>
  <h2>${c.t}</h2><div class="body">${c.b}</div>
- <div class="acts"><button class="ok" id="ok">${isD?'التالية ←':'✓ تم، فهمتها'}</button><button class="later" id="later">${isD?'إلغاء تم':'لاحقًا'}</button></div>
+ <div class="acts"><button class="ok" id="ok">${isD?'التالية ←':'✓ تم، فهمتها'}</button><button class="later" id="later">${isD?'🗑 احذف تقدّمها':'لاحقًا'}</button></div>
  <div class="sub"><button class="link" id="prev" ${hist.length?'':'disabled'}>→ السابقة</button><span>بقي ${left} في هذا المستوى</span></div></div></div>`;
  $('ok').onclick=()=>{if(!S.done[cur]){S.done[cur]=true;save();toast('أحسنت 👏');}hist.push(cur);show();};
- $('later').onclick=()=>{if(S.done[cur]){delete S.done[cur];save();toast('أُلغيت العلامة');show(cur);return;}const o=order(L);S.order[L]=o.filter(x=>x!==cur).concat(cur);save();hist.push(cur);const n=S.order[L].find(x=>!S.done[x]&&x!==cur)||cur;show(n);};
+ $('later').onclick=()=>{if(S.done[cur]){delete S.done[cur];save();toast('حُذف تقدّم البطاقة');show(cur);return;}const o=order(L);S.order[L]=o.filter(x=>x!==cur).concat(cur);save();hist.push(cur);const n=S.order[L].find(x=>!S.done[x]&&x!==cur)||cur;show(n);};
  $('prev').onclick=()=>{const p=hist.pop();if(p)show(p);};
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -287,7 +289,8 @@ function finish(L){
  renderTop();
 }
 function openSheet(){const L=S.level;$('shTitle').textContent='المستوى '+L+' · '+LEVELS[L-1].name;
- $('shList').innerHTML=CARDS[L].map((c,i)=>`<button class="it ${S.done[c.id]?'d':''} ${cur===c.id?'cur':''}" data-id="${c.id}"><span class="st">${S.done[c.id]?'✓':''}</span><span>${i+1}. ${c.t}<small>${c.ch}</small></span></button>`).join('');
+ $('shList').innerHTML=CARDS[L].map((c,i)=>`<div class="itr"><button class="it ${S.done[c.id]?'d':''} ${cur===c.id?'cur':''}" data-id="${c.id}"><span class="st">${S.done[c.id]?'✓':''}</span><span>${i+1}. ${c.t}<small>${c.ch}</small></span></button>${S.done[c.id]?`<button class="del" data-del="${c.id}" aria-label="احذف تقدّم البطاقة">🗑 احذف</button>`:''}</div>`).join('');
+ document.querySelectorAll('.del').forEach(b=>b.onclick=e=>{e.stopPropagation();delete S.done[b.dataset.del];save();toast('حُذف تقدّم البطاقة');if(VIEW==='cards')show(cur||undefined);else{renderTop();PROG.sync();}openSheet();});
  document.querySelectorAll('.it').forEach(b=>b.onclick=()=>{closeSheet();if(cur)hist.push(cur);show(b.dataset.id);});
  $('confirm').classList.remove('show');$('sheet').classList.add('show');$('sheetBg').classList.add('show');}
 function closeSheet(){$('sheet').classList.remove('show');$('sheetBg').classList.remove('show');}
