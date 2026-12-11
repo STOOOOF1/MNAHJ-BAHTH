@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#14302f;--teal:#0f5c5a;--teal2:#1b7f7a;--tealL:#e3f1ef;--gold:#b8892f;--goldL:#f7efdc;--rose:#9c3d3d;--roseL:#f6e6e3;--gray:#5d6b6a;--line:#cfe0dd;--bg:#f3f7f6}
+:root{--fs:1;--ink:#14302f;--teal:#0f5c5a;--teal2:#1b7f7a;--tealL:#e3f1ef;--gold:#b8892f;--goldL:#f7efdc;--rose:#9c3d3d;--roseL:#f6e6e3;--gray:#5d6b6a;--line:#cfe0dd;--bg:#f3f7f6}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 body{font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
 .wrap{max-width:620px;margin:0 auto;padding:14px 14px 40px}
@@ -74,11 +74,51 @@ button{font-family:inherit;cursor:pointer;border:none}
 .confirm .y{background:var(--rose);color:#fff}.confirm .n{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
 footer{text-align:center;color:var(--gray);font-size:12.5px;margin-top:18px;line-height:1.7}
 .proglink{display:flex;align-items:center;gap:10px;margin:-2px 0 12px;font-size:12px;color:#5d6b6a;line-height:1.5}.proglink button{flex:none;font:inherit;font-size:12.5px;font-weight:800;color:#0f5c5a;background:#e3f1ef;border:1px solid #cfe0dd;border-radius:99px;padding:6px 12px;cursor:pointer}
+.tabs{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:12px}
+.tabs button{flex:1;font-weight:800;font-size:14px;border-radius:10px;padding:9px;background:none;color:var(--gray)}
+.tabs button.on{background:var(--teal);color:#fff}
+.qz h2{font-size:19px;font-weight:900;color:var(--ink);line-height:1.6;margin-bottom:12px}
+.qz .lead{color:var(--gray);font-size:14.5px;line-height:1.8;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chips button{font-weight:800;font-size:13.5px;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:6px 13px}
+.chips button.on{border-color:var(--teal);background:var(--tealL);color:var(--teal)}
+.chips button small{font-weight:500;color:var(--gray)}.chips button:disabled{opacity:.4}
+.lbl{font-size:13px;font-weight:800;color:var(--gray);margin-bottom:6px}
+.dif{display:inline-block;border-radius:99px;padding:1px 9px;font-weight:800;font-size:12px}
+.dif1{background:#d6ede6;color:#0c5b45}.dif2{background:var(--goldL);color:#7a5a16}.dif3{background:var(--roseL);color:var(--rose)}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:right;font-size:15.5px;line-height:1.7;border:1.5px solid var(--line);background:#fff;color:var(--ink);border-radius:14px;padding:10px 12px}
+.opt .m{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;margin-top:2px}
+.opt.sel{border-color:var(--teal);background:var(--tealL)}.opt.sel .m{background:var(--teal);border-color:var(--teal);color:#fff}
+.opt.right{border-color:#2e8b6a;background:#d6ede6}.opt.right .m{background:#2e8b6a;border-color:#2e8b6a;color:#fff}
+.opt.wrong{border-color:var(--rose);background:var(--roseL)}.opt.wrong .m{background:var(--rose);border-color:var(--rose);color:#fff}
+.opt:disabled{cursor:default}
+.hint{margin-top:10px;background:var(--goldL);color:#6b4f12;border-radius:12px;padding:9px 12px;font-size:14.5px;line-height:1.75}
+.fb{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:14.5px;line-height:1.8}
+.fb.good{background:#d6ede6;color:#0c4b39}.fb.bad{background:var(--roseL);color:#6e2424}
+.fb b{display:block;margin-bottom:2px}
+.qact{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.qact button{font-weight:800;border-radius:14px;padding:12px 14px;font-size:15px}
+.qact .pri{flex:1;background:var(--teal);color:#fff}.qact .sec{background:var(--tealL);color:var(--teal)}.qact .gold{background:var(--goldL);color:#7a5a16}
+.qact button:disabled{opacity:.4;cursor:default}
+.qdots{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 0}
+.qdots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.qdots i.a{background:var(--teal2)}.qdots i.r{background:#2e8b6a}.qdots i.w{background:var(--rose)}.qdots i.c{outline:2px solid var(--gold);outline-offset:1px}
+.score{text-align:center;padding:6px 0 10px}
+.score .big{font-size:44px;font-weight:900;color:var(--teal);line-height:1.2}
+.score p{color:var(--gray);font-size:14px}
+.brk{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 14px}
+.rev{border-top:1px solid var(--line);padding:10px 0}
+.rev .q{font-weight:800;font-size:14.5px;line-height:1.7}
+.rev .a{font-size:13.5px;line-height:1.75;margin-top:4px}
+.rev .a .y{color:var(--rose);font-weight:700}.rev .a .c{color:#0c5b45;font-weight:700}
+.rev .ex{font-size:13.5px;color:#4c5a59;line-height:1.75;margin-top:4px;background:var(--bg);border-radius:10px;padding:7px 10px}
 </style></head><body>
 <div class="wrap">
 <header><h1>بطاقات مناهج البحث الاقتصادي<small>ماجستير الاقتصاد الإسلامي · الجامعة الإسلامية</small></h1><button class="menuBtn" id="menuBtn">☰ القائمة</button></header>
 <div class="prog"><div class="row"><span>التقدم الكلي</span><span id="totTxt"></span></div><div class="bar"><i id="totBar"></i></div></div>
 <div class="levels" id="levels"></div><div class="proglink"><button id="progBtn" type="button">🔗 انسخ رابط تقدّمك</button><span>احفظه في المفضلة: يعيدك إلى موضعك وما أنجزته ولو مُسح حفظ المتصفح</span></div>
+<div class="tabs" id="tabs"></div>
 <div id="main"></div>
 <footer>تقدّمك محفوظ في هذا المتصفح فقط · المحتوى من مذكرة المقرر، وعبارات «حفظ» و«لا تخلط» إضافات للمراجعة</footer>
 </div>
@@ -86,6 +126,7 @@ footer{text-align:center;color:var(--gray);font-size:12.5px;margin-top:18px;line
 <div class="sheet" id="sheet"><div class="hd"><div class="grip"></div><h3><span id="shTitle"></span><button class="link" id="shClose">إغلاق ✕</button></h3></div><div class="list" id="shList"></div>
 <div class="ft"><button class="reset" id="resetBtn">إعادة تعيين تقدّم هذا المستوى</button><div class="confirm" id="confirm"><button class="y" id="yes">نعم، أعد التعيين</button><button class="n" id="no">تراجع</button></div></div></div>
 <div class="toast" id="toast"></div>
+<script src="quiz-data.js"></script>
 <script>
 const LEVELS=[{n:1,name:"الصورة الكبرى"},{n:2,name:"المفاهيم"},{n:3,name:"التفاصيل"},{n:4,name:"الإتقان"}];
 const C=[
@@ -219,11 +260,11 @@ function renderTop(){
  $('totTxt').textContent=d+' / '+tot;$('totBar').style.width=(d/tot*100)+'%';
  $('levels').innerHTML=LEVELS.map(l=>{const dc=doneCount(l.n),lk=!unlocked(l.n),cm=complete(l.n);
   return `<button class="lv ${S.level===l.n?'on':''} ${lk?'lock':''}" data-l="${l.n}">${cm?'<span class="badge">✓</span>':''}<small>${lk?'🔒 ':''}المستوى ${l.n}</small><b>${l.name}</b><span>${dc} / ${l.total}</span><div class="bar"><i style="width:${dc/l.total*100}%"></i></div></button>`}).join('');
- document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{const L=+b.dataset.l;if(!unlocked(L)){toast('أكمل المستوى السابق أولًا');return;}S.level=L;save();hist=[];cur=null;show();});
+ document.querySelectorAll('.lv').forEach(b=>b.onclick=()=>{const L=+b.dataset.l;if(!unlocked(L)){toast('أكمل المستوى السابق أولًا');return;}S.level=L;save();hist=[];cur=null;QZ=null;show();});
 }
 function show(id){
- const L=S.level;renderTop();
- if(id){cur=id;}else{cur=nextCard(L);}
+ const L=S.level;renderTop();renderTabs();
+ if(id){cur=id;VIEW='cards';}else if(VIEW==='quiz'){renderQuiz();return;}else{cur=nextCard(L);}
  if(!cur){finish(L);PROG.sync();return;}
  const c=byId(cur),o=order(L),i=CARDS[L].findIndex(x=>x.id===cur)+1,left=CARDS[L].length-doneCount(L),isD=!!S.done[cur];
  $('main').innerHTML=`<div class="card"><div class="cin"><div class="meta"><span class="chap">${c.ch}</span><span class="pos">المستوى ${L} · بطاقة ${i} من ${CARDS[L].length} ${isD?'<span class="done-tag">✓ تمت</span>':''}</span></div>
@@ -239,8 +280,9 @@ function finish(L){
  const last=L===LEVELS.length;
  $('main').innerHTML=`<div class="card"><div class="finish"><div class="em">${last?'🏆':'🎉'}</div><h2 style="color:var(--teal);font-size:22px">${last?'أتممت المقرر كاملًا!':'أتممت المستوى '+L+': '+LEVELS[L-1].name}</h2>
  <p>${last?'راجعت 100 بطاقة على أربعة مستويات. بارك الله في علمك.':'المستوى التالي: «'+LEVELS[L].name+'»، وفيه تعمّق أكثر.'}</p>
- ${last?'':'<button class="ok" id="nextL">انتقل إلى المستوى التالي ←</button>'}<button class="later" style="width:100%" id="rev">راجع بطاقات هذا المستوى</button></div></div>`;
+ ${last?'':'<button class="ok" id="nextL">انتقل إلى المستوى التالي ←</button>'}<button class="ok" id="toQuiz">📝 اختبر نفسك في هذا المستوى</button><button class="later" style="width:100%" id="rev">راجع بطاقات هذا المستوى</button></div></div>`;
  if(!last)$('nextL').onclick=()=>{S.level=L+1;save();hist=[];show();};
+ $('toQuiz').onclick=()=>{VIEW='quiz';QZ=null;show();window.scrollTo({top:0,behavior:'smooth'});};
  $('rev').onclick=()=>{hist=[];show(order(L)[0]);};
  renderTop();
 }
@@ -252,7 +294,70 @@ function closeSheet(){$('sheet').classList.remove('show');$('sheetBg').classList
 $('menuBtn').onclick=openSheet;$('shClose').onclick=closeSheet;$('sheetBg').onclick=closeSheet;
 $('resetBtn').onclick=()=>$('confirm').classList.add('show');
 $('no').onclick=()=>$('confirm').classList.remove('show');
-$('yes').onclick=()=>{const L=S.level;CARDS[L].forEach(c=>delete S.done[c.id]);delete S.order[L];save();hist=[];closeSheet();toast('أُعيد تعيين المستوى');show();};
+$('yes').onclick=()=>{VIEW='cards';const L=S.level;CARDS[L].forEach(c=>delete S.done[c.id]);delete S.order[L];save();hist=[];closeSheet();toast('أُعيد تعيين المستوى');show();};
+
+/* ===== اختبار المستوى ===== */
+let VIEW='cards',QZ=null,qDiff=0;
+const DN=['الكل','سهل','متوسط','صعب'];
+const qWord=k=>k===1?'سؤال واحد':k===2?'سؤالان':k<=10?k+' أسئلة':k+' سؤالًا';
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const corr=q=>q.tf?q.a:(q.a||0);
+function renderTabs(){$('tabs').innerHTML=`<button data-v="cards" class="${VIEW==='cards'?'on':''}">🃏 البطاقات</button><button data-v="quiz" class="${VIEW==='quiz'?'on':''}">📝 اختبار المستوى ${S.level}</button>`;
+ $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{if(VIEW===b.dataset.v)return;VIEW=b.dataset.v;show();});}
+function startQuiz(pool){QZ={lv:S.level,items:shuf(pool).map(q=>({q,ord:q.tf?q.o.map((_,i)=>i):shuf(q.o.map((_,i)=>i)),pick:null,checked:false,hint:false})),i:0,done:false};renderQuiz();window.scrollTo({top:0,behavior:'smooth'});}
+function renderQuiz(){const n=S.level,all=QUIZ[n]||[],nm=LEVELS[n-1].name;
+ if(!QZ||QZ.lv!==n){const cnt=d=>all.filter(q=>!d||q.d===d).length;S.qbest=S.qbest||{};const best=S.qbest[n];
+  $('main').innerHTML=`<div class="card"><div class="cin qz">
+   <div class="meta"><span class="chap">اختبار</span><span class="pos">المستوى ${n} · ${nm}</span></div>
+   <h2>اختبر فهمك لبطاقات «${nm}»</h2>
+   <p class="lead">أسئلة تغطي بطاقات هذا المستوى كلها. اختر الإجابة، ثم اضغط «تحقق» لتعرف الصواب فورًا، أو تابع دون تحقق وتظهر لك النتيجة والشرح كاملًا في النهاية. ولكل سؤال تلميح إن احتجته.</p>
+   <div class="lbl">مستوى الصعوبة</div>
+   <div class="chips" id="dchips">${DN.map((t,d)=>`<button data-d="${d}" class="${qDiff===d?'on':''}" ${cnt(d)?'':'disabled'}>${t} <small>(${cnt(d)})</small></button>`).join('')}</div>
+   ${best?`<p class="lead">أفضل نتيجة سابقة: <b>${best.s} / ${best.t}</b> (${best.d})</p>`:''}
+   <div class="qact"><button class="pri" id="qStart">ابدأ الاختبار (${qWord(cnt(qDiff))}) ←</button></div>
+  </div></div>`;
+  $('dchips').querySelectorAll('button').forEach(b=>b.onclick=()=>{qDiff=+b.dataset.d;renderQuiz();});
+  $('qStart').onclick=()=>startQuiz(all.filter(q=>!qDiff||q.d===qDiff));return;}
+ if(QZ.done)return renderResult();
+ const it=QZ.items[QZ.i],q=it.q,c=corr(q),last=QZ.i===QZ.items.length-1,ok=it.pick===c;
+ const cls=k=>{if(!it.checked)return it.pick===k?'sel':'';if(k===c)return 'right';if(k===it.pick)return 'wrong';return '';};
+ const mk=['أ','ب','ج','د','هـ'];
+ $('main').innerHTML=`<div class="card"><div class="cin qz">
+  <div class="meta"><span class="dif dif${q.d}">${DN[q.d]}</span><span class="pos">سؤال ${QZ.i+1} من ${QZ.items.length}</span></div>
+  <h2>${q.tf?'صحيح أم خطأ؟ ':''}${esc(q.q)}</h2>
+  <div class="opts">${it.ord.map((k,j)=>`<button class="opt ${cls(k)}" data-k="${k}" ${it.checked?'disabled':''}><span class="m">${it.checked&&k===c?'✓':it.checked&&k===it.pick?'✗':mk[j]}</span><span>${esc(q.o[k])}</span></button>`).join('')}</div>
+  ${it.hint&&!it.checked?`<div class="hint">💡 ${esc(q.h)}</div>`:''}
+  ${it.checked?`<div class="fb ${ok?'good':'bad'}"><b>${ok?'✓ إجابة صحيحة':'✗ إجابة خاطئة، والصواب: '+esc(q.o[c])}</b>${esc(q.e)}</div>`:''}
+  <div class="qact">
+   ${it.checked?'':`<button class="gold" id="qHint" ${it.hint?'disabled':''}>💡 تلميح</button><button class="sec" id="qCheck" ${it.pick===null?'disabled':''}>تحقق</button>`}
+   <button class="pri" id="qNext">${last?'اعرض النتيجة النهائية':'التالي ←'}</button>
+  </div>
+  <div class="sub"><button class="link" id="qPrev" ${QZ.i?'':'disabled'}>→ السابق</button><button class="link" id="qEnd">إنهاء واعرض النتيجة</button></div>
+  <div class="qdots">${QZ.items.map((x,j)=>`<i class="${x.checked?(x.pick===corr(x.q)?'r':'w'):x.pick!==null?'a':''} ${j===QZ.i?'c':''}"></i>`).join('')}</div>
+ </div></div>`;
+ document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{it.pick=+b.dataset.k;renderQuiz();});
+ if(!it.checked){$('qHint').onclick=()=>{it.hint=true;renderQuiz();};$('qCheck').onclick=()=>{it.checked=true;renderQuiz();};}
+ $('qNext').onclick=()=>{if(last)finishQuiz();else{QZ.i++;renderQuiz();}window.scrollTo({top:0,behavior:'smooth'});};
+ $('qPrev').onclick=()=>{QZ.i--;renderQuiz();};
+ $('qEnd').onclick=()=>{const un=QZ.items.filter(x=>x.pick===null).length;if(un&&!confirm(`بقي ${qWord(un)} بلا إجابة وستُحسب خطأ. هل تريد إنهاء الاختبار؟`))return;finishQuiz();};
+}
+function finishQuiz(){QZ.done=true;const s=QZ.items.filter(x=>x.pick===corr(x.q)).length,t=QZ.items.length;
+ S.qbest=S.qbest||{};const b=S.qbest[QZ.lv];if(!b||s/t>b.s/b.t)S.qbest[QZ.lv]={s,t,d:DN[qDiff]};save();renderResult();window.scrollTo({top:0,behavior:'smooth'});}
+function renderResult(){const its=QZ.items,t=its.length,s=its.filter(x=>x.pick===corr(x.q)).length,pc=Math.round(s/t*100);
+ const by=[1,2,3].map(d=>{const a=its.filter(x=>x.q.d===d);return a.length?`<span class="dif dif${d}">${DN[d]}: ${a.filter(x=>x.pick===corr(x.q)).length}/${a.length}</span>`:'';}).join('');
+ const wrong=its.filter(x=>x.pick!==corr(x.q));
+ $('main').innerHTML=`<div class="card"><div class="cin qz">
+  <div class="score"><div style="font-size:40px">${pc>=90?'🏆':pc>=70?'🎉':pc>=50?'👍':'📚'}</div><div class="big">${s} / ${t}</div><p>${pc}% · ${pc>=90?'إتقان ممتاز':pc>=70?'فهم جيد، راجع ما أخطأت فيه':pc>=50?'تحتاج مراجعة بعض البطاقات':'ارجع إلى البطاقات ثم أعد المحاولة'}</p></div>
+  <div class="brk">${by}</div>
+  <div class="qact">${wrong.length?`<button class="pri" id="qRetryW">أعد الأسئلة الخاطئة (${wrong.length})</button>`:''}<button class="sec" id="qAgain">اختبار جديد</button><button class="sec" id="qCards">البطاقات</button></div>
+  <div style="margin-top:14px">${its.map((x,j)=>{const c=corr(x.q),ok=x.pick===c;return `<div class="rev"><div class="q">${ok?'✅':'❌'} ${j+1}. ${esc(x.q.q)}</div>
+   <div class="a">${ok?`<span class="c">إجابتك: ${esc(x.q.o[c])}</span>`:`<span class="y">إجابتك: ${x.pick===null?'لم تُجب':esc(x.q.o[x.pick])}</span><br><span class="c">الصواب: ${esc(x.q.o[c])}</span>`}</div>
+   ${ok?'':`<div class="ex">${esc(x.q.e)}</div>`}</div>`;}).join('')}</div>
+ </div></div>`;
+ if(wrong.length)$('qRetryW').onclick=()=>startQuiz(wrong.map(x=>x.q));
+ $('qAgain').onclick=()=>{QZ=null;renderQuiz();};$('qCards').onclick=()=>{VIEW='cards';show();};
+}
 
 /* ===== رابط التقدم: يُكتب التقدم والموضع في الرابط، فيعود الدارس إلى مكانه ولو مُسح حفظ المتصفح ===== */
 const PROG=(()=>{const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
