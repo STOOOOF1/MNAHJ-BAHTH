@@ -291,16 +291,16 @@
       for (let dz = -3; dz <= 3 && ok; dz++) for (let dx = -3; dx <= 3 && ok; dx++) { const t = world[idx(x + dx, h + 1, z + dz)]; const g = world[idx(x + dx, h, z + dz)]; if (t !== 0 || (g !== B.GRASS && g !== B.DIRT && g !== B.STONE)) ok = false; }
       if (!ok) continue;
       const th = 4 + Math.floor(rnd() * 3);
-      for (let y = 1; y <= th; y++) rawSet(x, h + y, z, B.LOG);
-      for (let dy = th - 2; dy <= th + 1; dy++) {
-        const rr = dy > th ? 1 : 2;
-        for (let dz = -rr; dz <= rr; dz++) for (let dx = -rr; dx <= rr; dx++) {
-          if (Math.abs(dx) === rr && Math.abs(dz) === rr && (dy > th - 1 || rnd() > .5)) continue;
-          if (get(x + dx, h + dy, z + dz) === 0) rawSet(x + dx, h + dy, z + dz, B.LEAVES);
-        }
-      }
+      /* شجرة طبيعية مرسومة (لا مكعبات)؛ يُحجز جذعها فقط ليُصطدم به */
+      trees.push({ x, z, h, th, r: rnd(), k: rnd() });
+      for (let y = 1; y <= 2; y++) rawSet(x, h + y, z, B.LOG);
     }
+    /* تعليم الأرض الطبيعية لتُرسم سطحًا ناعمًا بدل المكعبات */
+    for (let i = 0; i < world.length; i++) { const id = world[i]; nat[i] = (id === B.GRASS || id === B.DIRT || id === B.STONE || id === B.SNOW || id === B.SAND || id === B.BEDROCK) ? 1 : id === B.WATER ? 3 : 0; }
+    trees.forEach(t => { nat[idx(t.x, t.h + 1, t.z)] = 2; nat[idx(t.x, t.h + 2, t.z)] = 2; });
   }
+  const trees = [];
+  const nat = new Uint8Array(W * H * D); /* ١ أرض طبيعية، ٢ جذع شجرة مخفي، ٣ ماء طبيعي: لا تُرسم مكعبات */
 
   function addStation(s) {
     rawSet(s.x, s.y, s.z, s.block);
@@ -357,12 +357,13 @@
     const A = { p: [], u: [], c: [], i: [] }, T = { p: [], u: [], c: [], i: [] };
     const x0 = cx * CS, z0 = cz * CS;
     for (let y = 0; y < H; y++) for (let z = z0; z < z0 + CS; z++) for (let x = x0; x < x0 + CS; x++) {
-      const id = world[idx(x, y, z)]; if (!id) continue;
+      const id = world[idx(x, y, z)]; if (!id || nat[idx(x, y, z)]) continue;
       const tr = TR[id], def = BLK[id];
       for (let f = 0; f < 6; f++) {
         const F = FACES[f]; const nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
         const nb = get(nx, ny, nz);
-        if (nb && (!TR[nb] || nb === id)) continue;
+        const nbNat = nx >= 0 && nz >= 0 && nx < W && nz < D && ny >= 0 && ny < H && nat[idx(nx, ny, nz)];
+        if (nb && !nbNat && (!TR[nb] || nb === id)) continue;
         if (f === 3 && y === 0) continue;
         const tile = def.t[F.tile], tc = tile % COLS, trow = Math.floor(tile / COLS);
         const u0 = tc / COLS + EPS, u1 = (tc + 1) / COLS - EPS, v0 = 1 - (trow + 1) / ROWS + EPS, v1 = 1 - trow / ROWS - EPS;
@@ -398,10 +399,104 @@
     if (old) [old.a, old.t].forEach(m => { if (m) { scene.remove(m); m.geometry.dispose(); } });
     chunks[cz * NCX + cx] = { a: mk(A, matOpaque), t: mk(T, matTrans) };
   }
+  /* ================= الطبيعة: تضاريس ناعمة وأشجار ================= */
+  function buildNature() {
+    /* ارتفاع السطح لكل عمود = أعلى أرض طبيعية + ١ */
+    const S = new Float32Array(W * D);
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+      let t = 0; for (let y = H - 1; y >= 0; y--) if (nat[idx(x, y, z)] === 1) { t = y + 1; break; }
+      S[z * W + x] = t;
+    }
+    /* تنعيم خفيف للجبال فقط (لا يمس الأرض المستوية قرب المدينة) */
+    let S2 = S.slice();
+    for (let pass = 0; pass < 2; pass++) {
+      const src = S2.slice();
+      for (let z = 1; z < D - 1; z++) for (let x = 1; x < W - 1; x++) {
+        const i = z * W + x; if (Math.abs(S[i] - GROUND - 1) < .01 && Math.hypot(x - CX, z - CZ) < 46) continue;
+        let sum = 0; for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) sum += src[i + dz * W + dx];
+        S2[i] = src[i] * .4 + (sum / 9) * .6;
+      }
+    }
+    const V = (W + 1), hv = new Float32Array(V * (D + 1));
+    for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) {
+      let sum = 0, n = 0;
+      for (const [dx, dz] of [[-1, -1], [0, -1], [-1, 0], [0, 0]]) { const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx >= W || zz >= D) continue; sum += S2[zz * W + xx]; n++; }
+      hv[z * V + x] = sum / n;
+    }
+    const pos = [], col = [], ind = [];
+    const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+    const GR1 = [.45, .76, .40], GR2 = [.60, .83, .45], ROCK = [.74, .71, .66], SNOWC = [.97, .98, 1], SANDC = [.94, .86, .64];
+    for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) {
+      const h = hv[z * V + x];
+      const hx = hv[z * V + Math.min(W, x + 1)] - hv[z * V + Math.max(0, x - 1)], hz = hv[Math.min(D, z + 1) * V + x] - hv[Math.max(0, z - 1) * V + x];
+      const slope = Math.hypot(hx, hz) / 2;
+      let c = mix(GR1, GR2, vnoise(x / 6 + 3, z / 6 + 7));
+      if (h <= SEA + 1.4) c = mix(SANDC, c, Math.max(0, Math.min(1, (h - SEA - .6) / .8)));
+      c = mix(c, ROCK, Math.max(0, Math.min(1, (slope - .7) / .6, 1)) * .85);
+      c = mix(c, ROCK, Math.max(0, Math.min(1, (h - 21) / 3)));
+      c = mix(c, SNOWC, Math.max(0, Math.min(1, (h - 25.5) / 2.5)));
+      pos.push(x, h, z); col.push(c[0], c[1], c[2]);
+    }
+    for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) {
+      const a = z * V + x, b = a + 1, c = a + V, d = c + 1;
+      ind.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(ind); g.computeVertexNormals();
+    const land = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    land.matrixAutoUpdate = false; scene.add(land);
+    /* سطح ماء مستوٍ واحد تخفيه الأرض حيث ترتفع */
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshLambertMaterial({ color: 0x5cc0e8, transparent: true, opacity: .78 }));
+    water.rotation.x = -Math.PI / 2; water.position.set(W / 2, SEA + .86, D / 2); scene.add(water);
+    /* مواضع الأشجار: عشب طبيعي بعيد عن المباني وغير شديد الانحدار */
+    {
+      let sd = 99; const rr = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
+      const clearAround = (x, z, top) => { for (let dz = -3; dz <= 3; dz++) for (let dx = -3; dx <= 3; dx++) for (let y = top - 1; y <= top + 5; y++) { const id = get(x + dx, y, z + dz); if (id && !(x + dx >= 0 && z + dz >= 0 && x + dx < W && z + dz < D && nat[idx(x + dx, y, z + dz)])) return false; } return true; };
+      for (let n = 0; n < 1500 && trees.length < 140; n++) {
+        const x = 3 + Math.floor(rr() * (W - 6)), z = 3 + Math.floor(rr() * (D - 6)), top = S[z * W + x];
+        if (top <= SEA + 1 || top > 22 || world[idx(x, top - 1, z)] !== B.GRASS) continue;
+        if (Math.abs(S2[z * W + x + 1] - S2[z * W + x - 1]) + Math.abs(S2[(z + 1) * W + x] - S2[(z - 1) * W + x]) > 3) continue;
+        if (trees.some(t => Math.abs(t.x - x) < 3 && Math.abs(t.z - z) < 3) || !clearAround(x, z, top)) continue;
+        trees.push({ x, z, h: top - 1, th: 4 + Math.floor(rr() * 3), r: rr(), k: rr() });
+        for (let y = 0; y < 2; y++) { rawSet(x, top + y, z, B.LOG); nat[idx(x, top + y, z)] = 2; }
+      }
+    }
+    /* الأشجار: جذع وتاج مستدير من كرات منخفضة المضلعات */
+    const hAt = (x, z) => { const xi = Math.max(0, Math.min(W - 1, Math.floor(x))), zi = Math.max(0, Math.min(D - 1, Math.floor(z))); return S2[zi * W + xi]; };
+    const trunkGeo = new THREE.CylinderGeometry(.16, .26, 1, 7), crownGeo = new THREE.IcosahedronGeometry(1, 1);
+    const trunkMat = new THREE.MeshLambertMaterial({ color: 0xa97d55 });
+    const leafMats = [0x5cc46a, 0x4fb37a, 0x7fd07a, 0x9ad86b].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+    const blossom = new THREE.MeshLambertMaterial({ color: 0xffb3a8, flatShading: true });
+    trees.forEach(t => {
+      const grp = new THREE.Group(); const y0 = hAt(t.x + .5, t.z + .5) - .1, th = t.th * .9;
+      const tr = new THREE.Mesh(trunkGeo, trunkMat); tr.scale.y = th; tr.position.y = th / 2; grp.add(tr);
+      const mat = t.k > .9 ? blossom : leafMats[Math.floor(t.r * leafMats.length)];
+      const big = 1.6 + t.r * .7;
+      [[0, th + .2, 0, big], [.7, th - .4, .3, big * .72], [-.6, th - .3, -.4, big * .7], [.1, th + 1, -.2, big * .6]].forEach(([dx, dy, dz, r]) => {
+        const m = new THREE.Mesh(crownGeo, mat); m.position.set(dx, dy, dz); m.scale.set(r, r * .85, r); m.rotation.y = t.r * 6; grp.add(m);
+      });
+      grp.position.set(t.x + .5, y0, t.z + .5); grp.rotation.y = t.k * 6.28; scene.add(grp);
+    });
+    /* صخور وزهور متناثرة على العشب */
+    const rockGeo = new THREE.DodecahedronGeometry(.45, 0), rockMat = new THREE.MeshLambertMaterial({ color: 0xc9c2b6, flatShading: true });
+    const flowerGeo = new THREE.SphereGeometry(.12, 6, 4), flowerMats = [0xff7a6b, 0xf6b93b, 0xffffff, 0x8f7ae6].map(c => new THREE.MeshLambertMaterial({ color: c }));
+    let sd = 7; const r2 = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
+    for (let n = 0; n < 700; n++) {
+      const x = 2 + r2() * (W - 4), z = 2 + r2() * (D - 4), xi = Math.floor(x), zi = Math.floor(z);
+      const top = S[zi * W + xi]; if (top <= SEA + 1) continue;
+      if (world[idx(xi, top, zi)] || world[idx(xi, top - 1, zi)] !== B.GRASS && world[idx(xi, top - 1, zi)] !== B.STONE) continue;
+      const y = hAt(x, z);
+      if (n % 5 === 0) { const m = new THREE.Mesh(rockGeo, rockMat); m.position.set(x, y + .1, z); const k = .6 + r2() * 1.2; m.scale.set(k, k * .6, k); m.rotation.set(r2(), r2() * 6, 0); scene.add(m); }
+      else if (top < 22) { const m = new THREE.Mesh(flowerGeo, flowerMats[n % 4]); m.position.set(x, y + .12, z); scene.add(m); }
+    }
+  }
+
   const dirty = new Set();
   function setBlock(x, y, z, id) {
     if (x < 0 || z < 0 || x >= W || z >= D || y < 1 || y >= H) return;
-    world[idx(x, y, z)] = id;
+    world[idx(x, y, z)] = id; nat[idx(x, y, z)] = 0;
     for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
       const nx = Math.floor((x + dx) / CS), nz = Math.floor((z + dz) / CS);
       if (nx >= 0 && nz >= 0 && nx < NCX && nz < NCZ) dirty.add(nz * NCX + nx);
@@ -553,6 +648,7 @@
 
   /* ================= اللاعب ================= */
   const P = { pos: new THREE.Vector3(CX + .5, GROUND + 1, CZ + 10.5), vel: new THREE.Vector3(), yaw: 0, pitch: -.05, onGround: false, fly: false };
+  window.__city = { P, trees }; /* للفحص الآلي فقط */
   const keys = new Set();
   const touchMove = { x: 0, y: 0 };
   let touchUp = false, touchDown = false;
@@ -669,6 +765,7 @@
   function breakBlock() {
     if (!hit) return;
     if (hit.y <= 0 || protectedSet.has(key(hit.x, hit.y, hit.z))) { toast('هذا المكعب محميّ؛ فهو جزء من المنهج'); sfx('bad'); return; }
+    if (nat[idx(hit.x, hit.y, hit.z)]) { toast('الطبيعة للزينة؛ ابنِ فوقها ما شئت'); sfx('bad'); return; }
     burst(hit.x, hit.y, hit.z, hit.id); setBlock(hit.x, hit.y, hit.z, 0); sfx('break');
   }
   function placeBlock() {
@@ -1395,6 +1492,7 @@
     try { await Promise.race([Promise.all([document.fonts.load('800 48px Tajawal'), document.fonts.load('700 36px Tajawal')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
     await new Promise(r => setTimeout(r, 30));
     generate();
+    buildNature();
     for (let cz = 0; cz < NCZ; cz++) for (let cx = 0; cx < NCX; cx++) buildChunk(cx, cz);
     for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) updateMiniPixel(x, z);
     buildStationVisuals();
