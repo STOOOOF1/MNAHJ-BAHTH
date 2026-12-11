@@ -194,3 +194,6 @@ details.more summary { cursor: pointer; color: var(--teal-deep); font-weight: 70
 .sndpanel .amb-kind em { font-style: normal; font-size: 20px; }
 .sndpanel .amb-kind.on { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-deep); }
 .sndpanel .amb-note { color: var(--muted); font-size: 12.5px; }
+/* ===== الحالات المخلوطة (المرحلة الثانية) ===== */
+.tag.mixed { background: #f3f0ff; color: #6a55c8; max-width: 100%; white-space: normal; }
+.mixed-link { display: block; margin-top: 12px; text-align: center; text-decoration: none; }
