@@ -1127,7 +1127,7 @@
       const upd = () => {
         el.querySelectorAll('.seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === st[+sg.dataset.i])));
         const k = st.slice().sort().join('');
-        $('#so_o').innerHTML = { qq: '<b>قطعي مع قطعي</b>: يمتنع التعارض بينهما أصلًا؛ فإن ظهر فلخلل في الفهم.', qz: '<b>قطعي مع ظني</b>: يُقدَّم القطعي، عقليًا كان أو نقليًا.', zz: '<b>ظني مع ظني</b>: يُصار إلى طلب الترجيح.' }[k];
+        $('#so_o').innerHTML = { qq: '<b>قطعي مع قطعي</b>: يمتنع التعارض بينهما أصلًا.', qz: '<b>قطعي مع ظني</b>: يُقدَّم القطعي، عقليًا كان أو نقليًا.', zz: '<b>ظني مع ظني</b>: يُصار إلى طلب الترجيح.' }[k];
       };
       el.querySelectorAll('.seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => { st[+sg.dataset.i] = b.dataset.k; upd(); }));
       upd();
@@ -1135,13 +1135,11 @@
 
     /* ألفا كرونباخ */
     alpha(el) {
-      el.innerHTML = '<h5>مقياس ألفا كرونباخ</h5>' + range('al_a', 'قيمة معامل ألفا', .72, 0, 1, .01) + '<div class="gauge"><i style="right:0;width:60%;background:#d9434f"></i><i style="right:60%;width:10%;background:#e58a1f"></i><i style="right:70%;width:10%;background:#3b7dd8"></i><i style="right:80%;width:20%;background:#2fae6b"></i><b id="al_p"></b></div><div class="gauge-l">' + [[0, '٠'], [60, '٠٫٦'], [70, '٠٫٧'], [80, '٠٫٨'], [100, '١']].map(([r, t]) => '<span style="right:' + r + '%">' + t + '</span>').join('') + '</div><div class="wout" id="al_o"></div><details class="wmore"><summary>إضافة توضيحية: من أين تأتي قيمة ألفا؟</summary>' + '<div class="wgrid" style="margin-top:8px">' + field('al_k', 'عدد العبارات k', 10, 1, 2) + field('al_r', 'متوسط الارتباط بين العبارات r̄', .25, .01, 0, 1) + '</div><div class="wout" id="al_o2"></div><p class="wnote">ألفا المعيارية = k·r̄ ÷ (١ + (k−١)·r̄). زيادة العبارات المتجانسة ترفع الثبات.</p></details>';
+      el.innerHTML = '<h5>مقياس ألفا كرونباخ</h5>' + range('al_a', 'قيمة معامل ألفا', .72, 0, 1, .01) + '<div class="gauge"><i style="right:0;width:60%;background:#d9434f"></i><i style="right:60%;width:10%;background:#e58a1f"></i><i style="right:70%;width:10%;background:#3b7dd8"></i><i style="right:80%;width:20%;background:#2fae6b"></i><b id="al_p"></b></div><div class="gauge-l">' + [[0, '٠'], [60, '٠٫٦'], [70, '٠٫٧'], [80, '٠٫٨'], [100, '١']].map(([r, t]) => '<span style="right:' + r + '%">' + t + '</span>').join('') + '</div><div class="wout" id="al_o"></div>';
       const lab = a => a < .6 ? ['ضعيف', 'neg'] : a < .7 ? ['مقبول', ''] : a < .8 ? ['جيد', 'pos'] : ['ممتاز', 'pos'];
       live(el, () => {
         const a = num('al_a'); $('#al_a_v').textContent = fmt(a); $('#al_p').style.right = (a * 100) + '%';
         const [l, c] = lab(a); $('#al_o').innerHTML = stat('درجة الثبات', l, c) + stat('القرار', a < .6 ? 'راجع العبارات قبل التوزيع' : 'صالح للتطبيق');
-        const k = num('al_k'), r = num('al_r'); const s = k * r / (1 + (k - 1) * r); const [l2, c2] = lab(s);
-        $('#al_o2').innerHTML = stat('ألفا المعيارية', isFinite(s) ? fmt(s) : '—') + stat('التقدير', isFinite(s) ? l2 : '—', c2);
       });
     },
 
@@ -1192,7 +1190,7 @@
         const med = n % 2 ? srt[(n - 1) / 2] : (srt[n / 2 - 1] + srt[n / 2]) / 2;
         const fq = {}; a.forEach(v => fq[v] = (fq[v] || 0) + 1); const mx = Math.max(...Object.values(fq)); const modes = Object.keys(fq).filter(k => fq[k] === mx);
         const vr = a.reduce((p, q) => p + (q - mean) ** 2, 0) / n, sd = Math.sqrt(vr);
-        $('#st_o').innerHTML = stat('العدد', ar(n)) + stat('الوسط الحسابي', fmt(mean)) + stat('الوسيط', fmt(med)) + stat('المنوال', mx > 1 ? modes.map(m => fmt(+m)).join('، ') : 'لا منوال') + stat('المدى', fmt(srt[n - 1] - srt[0])) + stat('التباين', fmt(vr)) + stat('الانحراف المعياري', fmt(sd)) + stat('معامل الاختلاف', mean ? fmt(sd / mean * 100, 1) + '٪' : '—');
+        $('#st_o').innerHTML = stat('العدد', ar(n)) + stat('الوسط الحسابي', fmt(mean)) + stat('الوسيط', fmt(med)) + stat('المنوال', mx > 1 ? modes.map(m => fmt(+m)).join('، ') : 'لا منوال') + stat('المدى', fmt(srt[n - 1] - srt[0])) + stat('التباين', fmt(vr)) + stat('الانحراف المعياري', fmt(sd));
         const cv = $('#st_cv'); const dpr = Math.min(2, devicePixelRatio || 1); const w = cv.clientWidth || 600, h = cv.clientHeight || 90; cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
         const lo = srt[0], hi = srt[n - 1] === lo ? lo + 1 : srt[n - 1]; const X = v => 20 + (v - lo) / (hi - lo) * (w - 40);
         g.strokeStyle = '#34405f'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, 50); g.lineTo(w - 20, 50); g.stroke();
