@@ -10,6 +10,9 @@
   const ORD = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس'];
   const RANKS = ['مبتدئ', 'قارئ متأمل', 'صائغ مشكلات', 'جامع بيانات', 'محلل نتائج', 'باحث منهجي', 'عالم مناهج'];
   const XP_PER_LEVEL = 250;
+  /* ألوان الأحياء بترتيب وضع المذاكرة نفسه: سماوي، ربيعي، فيروزي، مرجاني، ذهبي، بنفسجي هادئ */
+  const DCOL = ['#4aa8e0', '#5cc46a', '#1fb5a8', '#ff7a6b', '#f6b93b', '#8f7ae6'];
+  CH.forEach((c, i) => { if (DCOL[i]) c.color = DCOL[i]; });
 
   /* ================= الحفظ ================= */
   const SAVE_KEY = 'manahij-voxel-v1';
@@ -53,6 +56,9 @@
     25: { n: 'صخر الأساس', t: [26, 26, 26], c: [50, 50, 50] }, 26: { n: 'مكعب الاختبار', t: [23, 27, 23], c: [40, 190, 110] }, 27: { n: 'مكعب الخلاصة', t: [11, 28, 11], c: [245, 200, 60] },
     28: { n: 'عمود رخامي', t: [12, 29, 12], c: [236, 230, 220] }, 29: { n: 'ثلج', t: [30, 3, 3], c: [240, 245, 250] }
   };
+  /* ألوان فاتحة هادئة (الخريطة المصغرة والجزيئات) */
+  Object.entries({ 1: [104, 196, 104], 2: [196, 150, 112], 3: [176, 186, 196], 4: [166, 124, 84], 5: [96, 190, 100], 6: [230, 196, 146], 7: [248, 230, 178], 8: [90, 196, 222], 10: [246, 185, 59], 11: [250, 248, 244], 12: [246, 140, 120], 13: [200, 208, 216], 14: [92, 196, 106], 15: [255, 122, 107], 16: [74, 168, 224], 17: [246, 185, 59], 18: [143, 122, 230], 19: [31, 181, 168], 20: [255, 240, 190], 21: [200, 160, 110], 22: [31, 181, 168], 23: [110, 130, 155], 24: [236, 224, 204], 25: [120, 120, 130], 26: [31, 181, 168], 27: [246, 185, 59], 28: [250, 248, 244] }).forEach(([k, c]) => { BLK[k].c = c; });
+  BLK[15].n = 'صوف مرجاني'; BLK[19].n = 'صوف فيروزي';
   const NB = 30;
   const TR = new Uint8Array(NB), SOLID = new Uint8Array(NB);
   for (let i = 1; i < NB; i++) { TR[i] = BLK[i] && BLK[i].tr ? 1 : 0; SOLID[i] = BLK[i] && BLK[i].ns ? 0 : 1; }
@@ -68,41 +74,42 @@
       const ox = (tile % COLS) * TS, oy = Math.floor(tile / COLS) * TS;
       for (let y = 0; y < TS; y++) for (let x = 0; x < TS; x++) {
         const c = fn(x, y, rnd());
+        if ((c[3] === undefined || c[3] === 255) && tile !== 10 && tile !== 31) { const e = (x === 0 || y === 0) ? 1.07 : (x === TS - 1 || y === TS - 1) ? .9 : 1; c[0] *= e; c[1] *= e; c[2] *= e; }
         const i = ((oy + y) * atlas.width + ox + x) * 4;
         img.data[i] = Math.max(0, Math.min(255, c[0])); img.data[i + 1] = Math.max(0, Math.min(255, c[1])); img.data[i + 2] = Math.max(0, Math.min(255, c[2])); img.data[i + 3] = c[3] === undefined ? 255 : c[3];
       }
     };
-    const nz = (c, r, a) => [c[0] + (r - .5) * a, c[1] + (r - .5) * a, c[2] + (r - .5) * a];
+    const nz = (c, r, a) => [c[0] + (r - .5) * a * .45, c[1] + (r - .5) * a * .45, c[2] + (r - .5) * a * .45];
     const drip = Array.from({ length: 16 }, () => 3 + Math.floor(rnd() * 3));
-    put(0, (x, y, r) => nz([92, 158, 58], r, 34));
-    put(1, (x, y, r) => y < drip[x] ? nz([92, 158, 58], r, 30) : nz([134, 96, 67], r, 30));
-    put(2, (x, y, r) => nz([134, 96, 67], r, 34));
-    put(3, (x, y, r) => r > .9 ? [100, 100, 100] : nz([127, 127, 127], r, 26));
-    put(4, (x, y, r) => (x % 4 === 0 || (x % 4 === 2 && r > .6)) ? nz([78, 58, 32], r, 14) : nz([108, 82, 48], r, 18));
-    put(5, (x, y, r) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); if (d > 6.5) return nz([96, 72, 40], r, 16); return (Math.floor(d) % 2) ? nz([176, 142, 92], r, 12) : nz([150, 118, 72], r, 12); });
-    put(6, (x, y, r) => r > .82 ? [36, 84, 30] : nz([58, 128, 46], r, 40));
-    put(7, (x, y, r) => { const row = Math.floor(y / 4), seam = (x + row * 5) % 16 === 0; return (y % 4 === 3 || seam) ? nz([118, 88, 52], r, 10) : nz([172, 136, 86], r, 18); });
-    put(8, (x, y, r) => nz([222, 207, 152], r, 22));
-    put(9, (x, y, r) => [48 + r * 20, 105 + r * 25, 205, 175]);
+    put(0, (x, y, r) => nz([104, 196, 104], r, 34));
+    put(1, (x, y, r) => y < drip[x] ? nz([104, 196, 104], r, 30) : nz([196, 150, 112], r, 30));
+    put(2, (x, y, r) => nz([196, 150, 112], r, 34));
+    put(3, (x, y, r) => r > .9 ? [160, 170, 182] : nz([180, 190, 200], r, 26));
+    put(4, (x, y, r) => (x % 4 === 0 || (x % 4 === 2 && r > .6)) ? nz([140, 100, 66], r, 14) : nz([166, 124, 84], r, 18));
+    put(5, (x, y, r) => { const d = Math.max(Math.abs(x - 7.5), Math.abs(y - 7.5)); if (d > 6.5) return nz([150, 110, 72], r, 16); return (Math.floor(d) % 2) ? nz([226, 194, 144], r, 12) : nz([204, 168, 118], r, 12); });
+    put(6, (x, y, r) => r > .82 ? [74, 164, 86] : nz([100, 192, 104], r, 40));
+    put(7, (x, y, r) => { const row = Math.floor(y / 4), seam = (x + row * 5) % 16 === 0; return (y % 4 === 3 || seam) ? nz([200, 160, 110], r, 10) : nz([232, 198, 148], r, 18); });
+    put(8, (x, y, r) => nz([248, 230, 178], r, 22));
+    put(9, (x, y, r) => [84 + r * 14, 192 + r * 14, 224, 170]);
     put(10, (x, y, r) => (x === 0 || y === 0 || x === 15 || y === 15) ? [225, 240, 250, 255] : ((x === y + 3 || x === y + 4) && x < 9 ? [255, 255, 255, 140] : [200, 225, 245, 40]));
-    put(11, (x, y, r) => (x === 0 || y === 0) ? [255, 236, 140] : (x === 15 || y === 15) ? [190, 140, 30] : nz([246, 202, 64], r, 18));
-    put(12, (x, y, r) => (x === 0 || y === 0 || x === 15 || y === 15) ? [214, 206, 194] : nz([238, 232, 222], r, 8));
-    put(13, (x, y, r) => { const row = Math.floor(y / 4), off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? nz([196, 186, 176], r, 10) : nz([164, 72, 56], r, 26); });
-    put(14, (x, y, r) => { const v = Math.sin(x * 1.7 + y * .3) + Math.cos(y * 1.9 - x * .4); return v > 1.2 ? nz([80, 80, 80], r, 10) : nz([122, 122, 122], r, 34); });
+    put(11, (x, y, r) => (x === 0 || y === 0) ? [255, 226, 140] : (x === 15 || y === 15) ? [214, 150, 40] : nz([246, 185, 59], r, 18));
+    put(12, (x, y, r) => (x === 0 || y === 0 || x === 15 || y === 15) ? [226, 232, 238] : nz([250, 248, 244], r, 8));
+    put(13, (x, y, r) => { const row = Math.floor(y / 4), off = row % 2 ? 4 : 0; return (y % 4 === 3 || (x + off) % 8 === 7) ? nz([252, 238, 228], r, 10) : nz([246, 140, 120], r, 26); });
+    put(14, (x, y, r) => { const v = Math.sin(x * 1.7 + y * .3) + Math.cos(y * 1.9 - x * .4); return v > 1.2 ? nz([176, 184, 194], r, 10) : nz([204, 212, 220], r, 34); });
     const wool = c => (x, y, r) => nz(c.map(v => v * (((x + y) % 4 === 0) ? .86 : 1)), r, 16);
-    put(15, wool([40, 160, 95])); put(16, wool([215, 60, 80])); put(17, wool([60, 130, 240])); put(18, wool([235, 175, 45])); put(19, wool([150, 85, 235])); put(20, wool([240, 105, 55]));
-    put(21, (x, y, r) => (x % 5 === 0 || y % 5 === 0) ? [190, 140, 60] : nz([255, 226, 140], r, 30));
-    const bookCols = [[150, 40, 40], [40, 80, 150], [40, 120, 70], [170, 130, 40], [110, 50, 130]];
+    put(15, wool([92, 196, 106])); put(16, wool([255, 122, 107])); put(17, wool([74, 168, 224])); put(18, wool([246, 185, 59])); put(19, wool([143, 122, 230])); put(20, wool([31, 181, 168]));
+    put(21, (x, y, r) => (x % 5 === 0 || y % 5 === 0) ? [244, 206, 128] : nz([255, 242, 196], r, 30));
+    const bookCols = [[255, 122, 107], [74, 168, 224], [92, 196, 106], [246, 185, 59], [143, 122, 230]];
     const spine = Array.from({ length: 16 }, () => bookCols[Math.floor(rnd() * 5)]);
-    put(22, (x, y, r) => (y < 2 || y > 13 || y === 7 || y === 8) ? nz([150, 112, 66], r, 14) : (x % 3 === 2 ? [40, 28, 16] : nz(spine[x + (y > 8 ? 8 : 0) & 15], r, 16)));
-    put(23, (x, y, r) => { const d = Math.abs(x - 7.5) + Math.abs(y - 7.5); return d < 3 ? [170, 255, 200] : d < 6 ? nz([60, 210, 130], r, 20) : (x === 0 || y === 0 || x === 15 || y === 15) ? [20, 110, 60] : nz([40, 180, 100], r, 20); });
-    put(24, (x, y, r) => r > .93 ? [120, 70, 170] : nz([28, 20, 42], r, 14));
-    put(25, (x, y, r) => r > .8 ? [95, 88, 82] : nz([150, 140, 130], r, 30));
-    put(26, (x, y, r) => nz([55, 55, 55], r, 50));
+    put(22, (x, y, r) => (y < 2 || y > 13 || y === 7 || y === 8) ? nz([206, 166, 116], r, 14) : (x % 3 === 2 ? [150, 116, 80] : nz(spine[x + (y > 8 ? 8 : 0) & 15], r, 16)));
+    put(23, (x, y, r) => { const d = Math.abs(x - 7.5) + Math.abs(y - 7.5); return d < 3 ? [206, 255, 246] : d < 6 ? nz([70, 214, 198], r, 20) : (x === 0 || y === 0 || x === 15 || y === 15) ? [15, 138, 128] : nz([31, 181, 168], r, 20); });
+    put(24, (x, y, r) => r > .93 ? [150, 170, 196] : nz([110, 130, 155], r, 14));
+    put(25, (x, y, r) => r > .8 ? [214, 200, 178] : nz([238, 226, 206], r, 30));
+    put(26, (x, y, r) => nz([120, 120, 130], r, 50));
     const QM = ['................', '................', '.....######.....', '....##....##....', '...........##...', '...........##...', '..........##....', '.........##.....', '........##......', '.......##.......', '.......##.......', '................', '.......##.......', '.......##.......', '................', '................'];
-    put(27, (x, y, r) => QM[y][15 - x] === '#' ? [255, 214, 80] : ((x === 0 || y === 0 || x === 15 || y === 15) ? [20, 110, 60] : nz([40, 180, 100], r, 18)));
-    put(28, (x, y, r) => { const dx = Math.abs(x - 7.5), dy = Math.abs(y - 7.5); const star = (dx + dy < 7.5 && Math.max(dx, dy) < 5.5) || (Math.max(dx, dy) < 4.5 && dx + dy < 8.5); return star ? nz([255, 240, 170], r, 10) : (x === 0 || y === 0 || x === 15 || y === 15) ? [170, 120, 20] : nz([232, 182, 48], r, 16); });
-    put(29, (x, y, r) => (x === 2 || x === 6 || x === 9 || x === 13) ? [208, 200, 188] : nz([238, 232, 222], r, 8));
+    put(27, (x, y, r) => QM[y][15 - x] === '#' ? [255, 226, 120] : ((x === 0 || y === 0 || x === 15 || y === 15) ? [15, 138, 128] : nz([31, 181, 168], r, 18)));
+    put(28, (x, y, r) => { const dx = Math.abs(x - 7.5), dy = Math.abs(y - 7.5); const star = (dx + dy < 7.5 && Math.max(dx, dy) < 5.5) || (Math.max(dx, dy) < 4.5 && dx + dy < 8.5); return star ? nz([255, 240, 170], r, 10) : (x === 0 || y === 0 || x === 15 || y === 15) ? [214, 150, 40] : nz([246, 185, 59], r, 16); });
+    put(29, (x, y, r) => (x === 2 || x === 6 || x === 9 || x === 13) ? [222, 228, 236] : nz([250, 248, 244], r, 8));
     put(30, (x, y, r) => nz([242, 246, 252], r, 10));
     put(31, (x, y, r) => [255, 255, 255]);
     g.putImageData(img, 0, 0);
@@ -172,7 +179,7 @@
       rawSet(x, GROUND, z, id);
     }
     for (let z = CZ - 4; z <= CZ + 4; z++) for (let x = CX - 4; x <= CX + 4; x++) {
-      rawSet(x, GROUND, z, ((x + z) & 1) ? B.GOLD : B.QUARTZ);
+      rawSet(x, GROUND, z, ((x + z) & 1) ? B.PATH : B.QUARTZ);
       const edge = Math.abs(x - CX) === 4 || Math.abs(z - CZ) === 4;
       const pillar = edge && (Math.abs(x - CX) === 4 && Math.abs(z - CZ) === 4 || x === CX || z === CZ) && !(z === CZ + 4 && x === CX);
       if (pillar) for (let y = GROUND + 1; y <= GROUND + 5; y++) rawSet(x, y, z, B.PILLAR);
@@ -183,14 +190,14 @@
     }
     rawSet(CX, GROUND + 10, CZ, B.LAMP);
     [[-7, -7], [7, -7], [-7, 7], [7, 7]].forEach(([dx, dz]) => { rawSet(CX + dx, GROUND + 1, CZ + dz, B.PILLAR); rawSet(CX + dx, GROUND + 2, CZ + dz, B.PILLAR); rawSet(CX + dx, GROUND + 3, CZ + dz, B.LAMP); });
-    addStation({ type: 'summary', x: CX - 3, y: GROUND + 1, z: CZ - 2, block: B.FINAL, title: 'جداول المقارنات الكبرى', color: '#e9b949' });
-    addStation({ type: 'sorter', x: CX, y: GROUND + 1, z: CZ - 3, block: B.FINAL, title: 'لعبة ميزان التصنيف', color: '#e9b949' });
-    addStation({ type: 'cert', x: CX + 3, y: GROUND + 1, z: CZ - 2, block: B.FINAL, title: 'شهادة الإتمام', color: '#e9b949' });
-    npcs.push({ type: 'guide', x: CX + 3.5, z: CZ + 8, y: GROUND + 1, face: [0, 1], color: '#e9b949', name: 'مرشد المدينة' });
+    addStation({ type: 'summary', x: CX - 3, y: GROUND + 1, z: CZ - 2, block: B.FINAL, title: 'جداول المقارنات الكبرى', color: '#f6b93b' });
+    addStation({ type: 'sorter', x: CX, y: GROUND + 1, z: CZ - 3, block: B.FINAL, title: 'لعبة ميزان التصنيف', color: '#f6b93b' });
+    addStation({ type: 'cert', x: CX + 3, y: GROUND + 1, z: CZ - 2, block: B.FINAL, title: 'شهادة الإتمام', color: '#f6b93b' });
+    npcs.push({ type: 'guide', x: CX + 3.5, z: CZ + 8, y: GROUND + 1, face: [0, 1], color: '#f6b93b', name: 'مرشد المدينة' });
 
     /* الأحياء */
     districts.forEach(d => {
-      const wool = d.ch.wool;
+      const wool = [B.W_BLUE, B.W_GREEN, B.W_ORANGE, B.W_RED, B.W_YELLOW, B.W_PURPLE][d.i] || d.ch.wool;
       for (let z = d.z - 11; z <= d.z + 11; z++) for (let x = d.x - 11; x <= d.x + 11; x++) {
         clearAbove(x, z, GROUND + 1, GROUND + 26);
         const cheb = Math.max(Math.abs(x - d.x), Math.abs(z - d.z));
@@ -284,17 +291,17 @@
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   const scene = new THREE.Scene();
-  const SKY_HORIZON = 0xbcd6ee;
-  scene.fog = new THREE.Fog(SKY_HORIZON, 40, 105);
+  const SKY_HORIZON = 0xdff3ff;
+  scene.fog = new THREE.Fog(SKY_HORIZON, 48, 118);
   (function sky() {
     const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2f6fd6'); gr.addColorStop(.55, '#7fb2ea'); gr.addColorStop(.8, '#bcd6ee'); gr.addColorStop(1, '#f2dcb4');
+    const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#4aa8e0'); gr.addColorStop(.5, '#8fd0f4'); gr.addColorStop(.8, '#dff3ff'); gr.addColorStop(1, '#f4fbff');
     g.fillStyle = gr; g.fillRect(0, 0, 2, 256); scene.background = new THREE.CanvasTexture(c);
   })();
   const camera = new THREE.PerspectiveCamera(72, 1, .08, 300);
   camera.rotation.order = 'YXZ';
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x556070, .95));
-  const sun = new THREE.DirectionalLight(0xfff2d8, .55); sun.position.set(40, 80, 20); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe8d6, 1.0));
+  const sun = new THREE.DirectionalLight(0xfff4e0, .45); sun.position.set(40, 80, 20); scene.add(sun);
 
   const atlasTex = new THREE.CanvasTexture(atlas);
   atlasTex.magFilter = THREE.NearestFilter; atlasTex.minFilter = THREE.NearestFilter; atlasTex.generateMipmaps = false;
@@ -302,12 +309,12 @@
   const matTrans = new THREE.MeshBasicMaterial({ map: atlasTex, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 
   const FACES = [
-    { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], s: .8, tile: 1 },
-    { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], s: .8, tile: 1 },
+    { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], s: .9, tile: 1 },
+    { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], s: .9, tile: 1 },
     { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]], s: 1, tile: 0 },
-    { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], s: .5, tile: 2 },
-    { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], s: .66, tile: 1 },
-    { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], s: .66, tile: 1 }
+    { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], s: .62, tile: 2 },
+    { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], s: .8, tile: 1 },
+    { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]], s: .8, tile: 1 }
   ];
   FACES.forEach(F => {
     const ax = F.n[0] ? 0 : F.n[1] ? 1 : 2; const others = [0, 1, 2].filter(a => a !== ax);
@@ -318,7 +325,7 @@
       return [a, b, d];
     });
   });
-  const AOL = [.42, .62, .8, 1];
+  const AOL = [.62, .76, .89, 1];
   const UVC = [[0, 0], [1, 0], [1, 1], [0, 1]];
   const opq = (x, y, z) => { const id = get(x, y, z); return id && !TR[id] ? 1 : 0; };
   const EPS = .0008;
@@ -386,16 +393,20 @@
     const cv = opts.canvas || document.createElement('canvas');
     cv.width = 512; cv.height = lines.length > 1 ? 168 : 104;
     const g = cv.getContext('2d'); g.clearRect(0, 0, cv.width, cv.height);
-    g.fillStyle = opts.bg || 'rgba(12,17,30,.84)'; roundRect(g, 6, 6, 500, cv.height - 12, 16); g.fill();
-    g.lineWidth = 7; g.strokeStyle = color; g.stroke();
+    /* لافتة مستديرة بلون الحيّ وحافة بيضاء وظل ناعم، والنص أبيض بخط تجوال */
+    g.save(); g.shadowColor = 'rgba(31,51,70,.28)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+    g.fillStyle = opts.bg || color; roundRect(g, 8, 6, 496, cv.height - 16, (cv.height - 16) / 2.6); g.fill(); g.restore();
+    g.lineWidth = 6; g.strokeStyle = 'rgba(255,255,255,.95)'; roundRect(g, 8, 6, 496, cv.height - 16, (cv.height - 16) / 2.6); g.stroke();
     g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    let y = lines.length > 1 ? 58 : cv.height / 2 + 4;
+    g.shadowColor = 'rgba(31,51,70,.35)'; g.shadowBlur = 3; g.shadowOffsetY = 1;
+    let y = lines.length > 1 ? 56 : cv.height / 2;
     lines.forEach((ln, i) => {
       let size = ln.size || (i === 0 ? 50 : 36);
-      g.font = size + 'px ' + (ln.font || 'Lalezar, "IBM Plex Sans Arabic", sans-serif');
-      while (g.measureText(ln.t).width > 468 && size > 16) { size -= 2; g.font = size + 'px ' + (ln.font || 'Lalezar, "IBM Plex Sans Arabic", sans-serif'); }
-      g.fillStyle = ln.col || '#fff'; g.fillText(ln.t, 256, y);
-      y += 62;
+      const wt = i === 0 ? '800 ' : '700 ';
+      g.font = wt + size + 'px Tajawal, sans-serif';
+      while (g.measureText(ln.t).width > 456 && size > 16) { size -= 2; g.font = wt + size + 'px Tajawal, sans-serif'; }
+      g.fillStyle = '#fff'; g.fillText(ln.t, 256, y);
+      y += 60;
     });
     return cv;
   }
@@ -411,20 +422,20 @@
   function stationLines(s) {
     if (s.type === 'lesson') {
       const done = !!save.read[s.lesson.id];
-      return { lines: [{ t: (done ? '✓ ' : '') + ar(s.lesson.id), size: 44, col: done ? '#7ff0b0' : s.color }, { t: s.title, size: 38 }], color: done ? '#2fae6b' : s.color };
+      return { lines: [{ t: (done ? '✓ ' : '') + ar(s.lesson.id), size: 44, col: s.color }, { t: s.title, size: 38 }], color: done ? '#2f9a48' : s.color };
     }
-    if (s.type === 'quiz') { const sc = save.quiz[s.ch.id] || 0; const pass = sc >= 70; return { lines: [{ t: pass ? '✓ اجتزت الاختبار' : 'اختبار الحيّ', col: pass ? '#7ff0b0' : '#ffd66b' }, { t: pass ? 'أفضل نتيجة ' + ar(sc) + '٪' : s.ch.name, size: 36 }], color: pass ? '#e9b949' : s.color }; }
-    return { lines: [{ t: s.title, col: '#ffd66b' }], color: '#e9b949' };
+    if (s.type === 'quiz') { const sc = save.quiz[s.ch.id] || 0; const pass = sc >= 70; return { lines: [{ t: pass ? '✓ اجتزت الاختبار' : 'اختبار الحيّ', col: pass ? '#7ff0b0' : '#ffd66b' }, { t: pass ? 'أفضل نتيجة ' + ar(sc) + '٪' : s.ch.name, size: 36 }], color: pass ? '#2f9a48' : s.color }; }
+    return { lines: [{ t: s.title }], color: '#e0a32e' };
   }
   function buildStationVisuals() {
     stations.forEach(s => {
       const L = stationLines(s);
       s.label = makeLabel(L.lines, L.color, s.type === 'quiz' ? 3.6 : s.district ? 3 : 2.5);
       s.label.position.set(s.x + .5, s.y + (s.type === 'quiz' ? 2.6 : 2.35), s.z + .5); scene.add(s.label);
-      s.gem = new THREE.Mesh(gemGeo, new THREE.MeshLambertMaterial({ color: s.color, emissive: s.color, emissiveIntensity: .45 }));
+      s.gem = new THREE.Mesh(gemGeo, new THREE.MeshLambertMaterial({ color: s.color, emissive: s.color, emissiveIntensity: .35 }));
       s.gem.position.set(s.x + .5, s.y + 1.45, s.z + .5); scene.add(s.gem);
       if (s.type === 'quiz') {
-        s.beam = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 44, 10, 1, true), new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+        s.beam = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 44, 10, 1, true), new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: .22, depthWrite: false, blending: THREE.NormalBlending, side: THREE.DoubleSide }));
         s.beam.position.set(s.x + .5, s.y + 23, s.z + .5); scene.add(s.beam);
       }
       refreshStation(s);
@@ -433,7 +444,7 @@
       const sign = makeLabel([{ t: 'الحيّ ' + ORD[d.i], col: d.ch.color, size: 46 }, { t: d.ch.name, size: 44 }], d.ch.color, 8);
       sign.position.set(d.x + .5, GROUND + 9, d.z + .5); scene.add(sign); d.sign = sign;
     });
-    const hall = makeLabel([{ t: 'قاعة الخلاصة', col: '#ffd66b' }, { t: 'المقارنات، الميزان، الشهادة', size: 34 }], '#e9b949', 6.5);
+    const hall = makeLabel([{ t: 'قاعة الخلاصة' }, { t: 'المقارنات، الميزان، الشهادة', size: 34 }], '#e0a32e', 6.5);
     hall.position.set(CX + .5, GROUND + 13, CZ + .5); scene.add(hall);
   }
   function refreshStation(s) {
@@ -441,15 +452,15 @@
     if (s.label) refreshLabel(s.label, L.lines, L.color);
     if (s.type === 'lesson') {
       const done = !!save.read[s.lesson.id];
-      s.gem.material.color.set(done ? '#2fae6b' : s.color); s.gem.material.emissive.set(done ? '#2fae6b' : s.color);
+      s.gem.material.color.set(done ? '#5cc46a' : s.color); s.gem.material.emissive.set(done ? '#5cc46a' : s.color);
       s.gem.scale.setScalar(done ? .6 : 1);
     }
     if (s.type === 'quiz') {
       const pass = (save.quiz[s.ch.id] || 0) >= 70;
-      s.beam.material.color.set(pass ? '#ffcc44' : s.color); s.beam.material.opacity = pass ? .4 : .2;
-      s.gem.material.color.set(pass ? '#ffcc44' : s.color); s.gem.material.emissive.set(pass ? '#ffcc44' : s.color); s.gem.scale.setScalar(1.6);
+      s.beam.material.color.set(pass ? '#f6b93b' : s.color); s.beam.material.opacity = pass ? .3 : .16;
+      s.gem.material.color.set(pass ? '#f6b93b' : s.color); s.gem.material.emissive.set(pass ? '#f6b93b' : s.color); s.gem.scale.setScalar(1.6);
     }
-    if (s.type === 'summary' || s.type === 'sorter' || s.type === 'cert') { s.gem.material.color.set('#ffcc44'); s.gem.material.emissive.set('#ffcc44'); }
+    if (s.type === 'summary' || s.type === 'sorter' || s.type === 'cert') { s.gem.material.color.set('#f6b93b'); s.gem.material.emissive.set('#f6b93b'); }
   }
 
   /* المرشدون */
@@ -486,7 +497,7 @@
   /* السحب */
   const clouds = new THREE.Group(); scene.add(clouds);
   (function makeClouds() {
-    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .88, fog: false });
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .95, fog: false });
     let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 26; i++) {
       const w = 6 + r() * 14, d = 4 + r() * 9;
@@ -496,7 +507,7 @@
   })();
 
   /* إطار التحديد والجزيئات */
-  const hl = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004, 1.004, 1.004)), new THREE.LineBasicMaterial({ color: 0x111111, transparent: true, opacity: .7 }));
+  const hl = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.004, 1.004, 1.004)), new THREE.LineBasicMaterial({ color: 0x1f3346, transparent: true, opacity: .5 }));
   hl.visible = false; scene.add(hl);
   const parts = [];
   const partGeo = new THREE.BoxGeometry(.13, .13, .13);
@@ -720,9 +731,9 @@
   function drawMinimap(o) {
     mg.putImageData(miniImg, 0, 0);
     districts.forEach(d => { mg.fillStyle = d.ch.color; mg.fillRect(d.x - 1, d.z - 1, 3, 3); });
-    if (o) { mg.strokeStyle = '#fff'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc(o.x, o.z, 3 + Math.sin(performance.now() / 200), 0, 7); mg.stroke(); }
+    if (o) { mg.strokeStyle = '#1f3346'; mg.lineWidth = 1.5; mg.beginPath(); mg.arc(o.x, o.z, 3 + Math.sin(performance.now() / 200), 0, 7); mg.stroke(); }
     mg.save(); mg.translate(P.pos.x, P.pos.z); mg.rotate(-P.yaw);
-    mg.fillStyle = '#ffde59'; mg.strokeStyle = '#000'; mg.lineWidth = 1;
+    mg.fillStyle = '#ff7a6b'; mg.strokeStyle = '#fff'; mg.lineWidth = 1.2;
     mg.beginPath(); mg.moveTo(0, -5); mg.lineTo(3.5, 4); mg.lineTo(0, 2); mg.lineTo(-3.5, 4); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
   }
   function toast(html, short) {
@@ -736,7 +747,7 @@
   let modalOpen = false;
   function openSheet({ color, num, title, sub, body, foot }) {
     releasePointer(); paused = true; modalOpen = true; keys.clear(); touchMove.x = touchMove.y = 0; touchUp = touchDown = false;
-    sheet.style.setProperty('--c', color || '#3b7dd8');
+    sheet.style.setProperty('--c', color || '#4aa8e0');
     sheet.innerHTML = '<div class="sheet-head">' + (num ? '<span class="num">' + num + '</span>' : '') + '<h2>' + title + (sub ? '<small>' + sub + '</small>' : '') + '</h2><button class="xbtn" id="xclose" aria-label="إغلاق">✕</button></div><div class="sheet-body" id="sbody"></div>' + (foot ? '<div class="sheet-foot" id="sfoot"></div>' : '');
     const b = $('#sbody'); if (typeof body === 'string') b.innerHTML = body; else if (body) b.append(body);
     if (foot) foot($('#sfoot'));
@@ -846,7 +857,7 @@
       const body = '<p>أهلًا بك في <b>مدينة الباحث</b>. بُنيت هذه المدينة على <b>مذكرة مناهج البحث الاقتصادي</b> لبرنامج ماجستير الاقتصاد الإسلامي (د. عبد السلام أحمد سومر)، صفحةً صفحة؛ وتجد بجانب كل فكرة رقم صفحتها في المذكرة، وما زِدناه للتوضيح موسوم بـ«إضافة توضيحية».</p>' +
         '<h4>كيف تتعلم هنا؟</h4><ol><li>حول الساحة ستة أحياء، لكل محور من المذكرة حيّ بلونه، يصل إليه طريق مضاء بالمصابيح.</li><li>في كل حيّ <b>ألواح دروس</b> (مكعبات الكتب) مرتبة حول المركز؛ اقترب منها واضغط <b>E</b>. فوق كل لوح جوهرة تتحول إلى الأخضر حين تتم الدرس، وفي آخره سؤال سريع.</li><li>في كثير من الدروس <b>محاكيات</b>: اختيار المنهج، والتجربة والضابطة، وسحب العينات، وحجم العينة، وألفا كرونباخ، ومقاييس الإحصاء، والارتباط والانحدار، وترتيب الخطوات.</li><li>في وسط كل حيّ <b>مكعب الاختبار</b> ومناره. اجتز الاختبار بنسبة ٧٠٪ ليضيء المنار بالذهب.</li><li>في هذه القاعة: <b>جداول المقارنات الكبرى</b>، ولعبة <b>ميزان التصنيف</b> بست مجموعات، و<b>الشهادة</b> بعد اجتياز الأحياء الستة.</li></ol>' +
         '<h4>الأحياء</h4>' + T2() + '<p>السهم الذهبي أعلى الشاشة يدلّك دائمًا على الهدف التالي، و«خريطة المنهج» (M) تنقلك إلى أي لوح مباشرة. ويمكنك أيضًا البناء والهدم بحرية، فالمكعبات الخاصة بالمنهج محمية.</p>';
-      openSheet({ color: '#b98516', title: 'مرشد المدينة', sub: 'مقدمة المذكرة وطريقة اللعب', body, foot: f => { f.append(document.createElement('span'), btn('ابدأ بالحيّ الأول', 'gold', closeSheet)); } });
+      openSheet({ color: '#d99a22', title: 'مرشد المدينة', sub: 'مقدمة المذكرة وطريقة اللعب', body, foot: f => { f.append(document.createElement('span'), btn('ابدأ بالحيّ الأول', 'gold', closeSheet)); } });
       return;
     }
     const ch = n.d.ch;
@@ -862,14 +873,14 @@
       }
     });
   }
-  function T2() { return '<div class="districts" style="margin:6px 0 12px">' + CH.map(c => '<div class="district" style="--c:' + c.color + ';background:#fff8e6"><b>الحيّ ' + ORD[c.id - 1] + '</b><small style="color:#6b5a3a">' + c.name + '</small></div>').join('') + '</div>'; }
+  function T2() { return '<div class="districts" style="margin:6px 0 12px">' + CH.map(c => '<div class="district" style="--c:' + c.color + ';background:#fff"><b>الحيّ ' + ORD[c.id - 1] + '</b><small style="color:var(--ink-2)">' + c.name + '</small></div>').join('') + '</div>'; }
 
   /* ----- القاعة: الخلاصة والميزان والشهادة ----- */
   function openSummary() {
     const body = '<p>جداول جامعة للمقارنات التي تتكرر في الاختبارات، مستخلصة من الأحياء الستة. استعملها للمراجعة السريعة.</p>' +
       COURSE.summary.map(t => '<h4>' + t.title + '</h4><div class="tbl"><table><thead><tr>' + t.head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' +
         t.rows.map(r => '<tr>' + r.map((c, i) => (i ? '<td>' : '<th>') + c + (i ? '</td>' : '</th>')).join('') + '</tr>').join('') + '</tbody></table></div>').join('');
-    openSheet({ color: '#b98516', title: 'جداول المقارنات الكبرى', sub: 'قاعة الخلاصة', body });
+    openSheet({ color: '#d99a22', title: 'جداول المقارنات الكبرى', sub: 'قاعة الخلاصة', body });
   }
   function openSorter() {
     const body = document.createElement('div');
@@ -883,7 +894,7 @@
       b.onclick = () => playDeck(d); grid.append(b);
     });
     body.append(grid);
-    openSheet({ color: '#b98516', title: 'لعبة ميزان التصنيف', sub: 'اختر مجموعة', body });
+    openSheet({ color: '#d99a22', title: 'لعبة ميزان التصنيف', sub: 'اختر مجموعة', body });
   }
   function playDeck(d) {
     const N = Math.min(8, d.cards.length);
@@ -917,7 +928,7 @@
       const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap'; row.append(btn('جولة جديدة', '', () => playDeck(d)), btn('مجموعة أخرى', '', openSorter), btn('عودة', 'gold', closeSheet)); body.append(row);
       if (score > best) addXP((score - best) * 5, 'ميزان التصنيف: ' + d.title);
     }
-    openSheet({ color: '#b98516', title: d.title, sub: 'ميزان التصنيف، ' + ar(N) + ' بطاقات', body });
+    openSheet({ color: '#d99a22', title: d.title, sub: 'ميزان التصنيف، ' + ar(N) + ' بطاقات', body });
     show();
   }
   function openCert() {
@@ -926,13 +937,13 @@
     if (passed < CH.length) {
       body.innerHTML = '<p>تُمنح الشهادة بعد اجتياز اختبارات الأحياء الستة بنسبة ٧٠٪ فأكثر. أنجزت حتى الآن <b>' + ar(passed) + ' من ٦</b>.</p>' +
         '<div class="mapgrid">' + CH.map(c => '<div class="mapch" style="--c:' + c.color + '"><h6><span>الحيّ ' + ORD[c.id - 1] + '</span><span>' + (quizPassed(c) ? '✓ ' + ar(save.quiz[c.id]) + '٪' : (save.quiz[c.id] ? ar(save.quiz[c.id]) + '٪' : '—')) + '</span></h6><div style="font-size:14px">' + c.name + '، ' + ar(lessonDone(c)) + '/' + ar(c.lessons.length) + ' دروس</div></div>').join('') + '</div>';
-      openSheet({ color: '#b98516', title: 'شهادة الإتمام', sub: 'لم تكتمل بعد', body });
+      openSheet({ color: '#d99a22', title: 'شهادة الإتمام', sub: 'لم تكتمل بعد', body });
       return;
     }
     const avg = Math.round(CH.reduce((a, c) => a + save.quiz[c.id], 0) / CH.length);
     let hijri = ''; try { hijri = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) { }
-    body.innerHTML = '<div class="cert"><p style="margin:0">مدينة الباحث تشهد بأن</p><div class="nm" id="certName">' + (save.name ? escapeHtml(save.name) : 'اكتب اسمك') + '</div><p>أتمّ جولة مذكرة <b>مناهج البحث الاقتصادي</b> بأحيائها الستة، واجتاز اختباراتها بمتوسط <b>' + ar(avg) + '٪</b>، وجمع <b>' + ar(save.xp) + '</b> نقطة خبرة، فنال رتبة <b>' + RANKS[Math.min(RANKS.length - 1, Math.floor(save.xp / XP_PER_LEVEL))] + '</b>.</p><p style="color:#6b5a3a">' + hijri + '</p><label for="nameIn" style="display:block;font-size:13px;margin-bottom:4px">الاسم على الشهادة</label><input id="nameIn" maxlength="40" value="' + escapeHtml(save.name || '') + '" placeholder="اكتب اسمك"></div>';
-    openSheet({ color: '#b98516', title: 'شهادة الإتمام', sub: 'مبارك! أتممت الأحياء الستة', body });
+    body.innerHTML = '<div class="cert"><p style="margin:0">مدينة الباحث تشهد بأن</p><div class="nm" id="certName">' + (save.name ? escapeHtml(save.name) : 'اكتب اسمك') + '</div><p>أتمّ جولة مذكرة <b>مناهج البحث الاقتصادي</b> بأحيائها الستة، واجتاز اختباراتها بمتوسط <b>' + ar(avg) + '٪</b>، وجمع <b>' + ar(save.xp) + '</b> نقطة خبرة، فنال رتبة <b>' + RANKS[Math.min(RANKS.length - 1, Math.floor(save.xp / XP_PER_LEVEL))] + '</b>.</p><p style="color:var(--ink-2)">' + hijri + '</p><label for="nameIn" style="display:block;font-size:13px;margin-bottom:4px">الاسم على الشهادة</label><input id="nameIn" maxlength="40" value="' + escapeHtml(save.name || '') + '" placeholder="اكتب اسمك"></div>';
+    openSheet({ color: '#d99a22', title: 'شهادة الإتمام', sub: 'مبارك! أتممت الأحياء الستة', body });
     const inp = $('#nameIn'); inp.addEventListener('input', () => { save.name = inp.value; persist(); $('#certName').textContent = inp.value || 'اكتب اسمك'; });
     inp.addEventListener('keydown', e => e.stopPropagation());
   }
@@ -958,14 +969,14 @@
       r.append(mbtn('اختبر', () => openQuiz(ch)), mbtn('انتقل', () => teleportTo(stations.find(s => s.type === 'quiz' && s.ch === ch))));
       box.append(r); grid.append(box);
     });
-    const fin = document.createElement('div'); fin.className = 'mapch'; fin.style.setProperty('--c', '#b98516');
+    const fin = document.createElement('div'); fin.className = 'mapch'; fin.style.setProperty('--c', '#d99a22');
     fin.innerHTML = '<h6><span>قاعة الخلاصة (وسط المدينة)</span></h6>';
     [['جداول المقارنات الكبرى', openSummary, 'summary'], ['لعبة ميزان التصنيف', openSorter, 'sorter'], ['شهادة الإتمام', openCert, 'cert']].forEach(([t, fn, ty]) => {
       const r = document.createElement('div'); r.className = 'maprow'; r.innerHTML = '<span class="st">⭐</span><span class="tt">' + t + '</span>';
       r.append(mbtn('افتح', fn), mbtn('انتقل', () => teleportTo(stations.find(s => s.type === ty)))); fin.append(r);
     });
     grid.append(fin); body.append(grid);
-    openSheet({ color: '#24304d', title: 'خريطة المنهج', sub: 'الأحياء الستة وألواحها', body });
+    openSheet({ color: '#1fb5a8', title: 'خريطة المنهج', sub: 'الأحياء الستة وألواحها', body });
   }
   const mbtn = (t, fn) => { const b = document.createElement('button'); b.textContent = t; b.onclick = fn; return b; };
   function teleportTo(s) {
@@ -983,7 +994,7 @@
 
   /* ================= المحاكيات ================= */
   const field = (id, label, val, step, min, max) => '<label class="wfield" for="' + id + '">' + label + '<input type="number" id="' + id + '" value="' + val + '" step="' + (step || 1) + '"' + (min !== undefined ? ' min="' + min + '"' : '') + (max !== undefined ? ' max="' + max + '"' : '') + '></label>';
-  const range = (id, label, val, min, max, step) => '<label class="wfield" for="' + id + '">' + label + ' <b id="' + id + '_v" style="color:#fff"></b><input type="range" id="' + id + '" value="' + val + '" min="' + min + '" max="' + max + '" step="' + (step || 1) + '"></label>';
+  const range = (id, label, val, min, max, step) => '<label class="wfield" for="' + id + '">' + label + ' <b id="' + id + '_v" style="color:var(--ink)"></b><input type="range" id="' + id + '" value="' + val + '" min="' + min + '" max="' + max + '" step="' + (step || 1) + '"></label>';
   const num = id => parseFloat(document.getElementById(id).value);
   const stat = (label, val, cls) => '<div class="stat"><small>' + label + '</small><b class="' + (cls || '') + '">' + val + '</b></div>';
   const sign = n => n > 0 ? 'pos' : n < 0 ? 'neg' : '';
@@ -997,9 +1008,9 @@
     series.forEach(s => { for (let i = 0; i <= N; i++) { const v = s.fn(x0 + (x1 - x0) * i / N); y0 = Math.min(y0, v); y1 = Math.max(y1, v); } });
     y0 = Math.min(y0, 0); y1 = Math.max(y1, 0); const sp = (y1 - y0) || 1; y0 -= sp * .08; y1 += sp * .08;
     const X = x => pad.l + (x - x0) / (x1 - x0) * (w - pad.l - pad.r), Y = y => pad.t + (1 - (y - y0) / (y1 - y0)) * (h - pad.t - pad.b);
-    g.font = '11px "IBM Plex Sans Arabic", sans-serif'; g.fillStyle = '#9aa6c2'; g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = 1;
+    g.font = '12px Tajawal, sans-serif'; g.fillStyle = '#4b6275'; g.strokeStyle = 'rgba(31,51,70,.08)'; g.lineWidth = 1;
     for (let k = 0; k <= 4; k++) { const v = y0 + (y1 - y0) * k / 4; g.beginPath(); g.moveTo(pad.l, Y(v)); g.lineTo(w - pad.r, Y(v)); g.stroke(); g.textAlign = 'right'; g.fillText(fmt(v, 0), pad.l - 6, Y(v) + 4); }
-    g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(pad.l, Y(0)); g.lineTo(w - pad.r, Y(0)); g.stroke();
+    g.strokeStyle = 'rgba(31,51,70,.3)'; g.beginPath(); g.moveTo(pad.l, Y(0)); g.lineTo(w - pad.r, Y(0)); g.stroke();
     g.textAlign = 'center'; for (let k = 0; k <= 4; k++) { const v = x0 + (x1 - x0) * k / 4; g.fillText(fmt(v, 1), X(v), h - 6); }
     if (xl) { g.textAlign = 'left'; g.fillText(xl, pad.l + 2, h - 6 - 12); }
     series.forEach(s => {
@@ -1008,7 +1019,7 @@
       if (mark !== undefined) { g.fillStyle = s.color; g.beginPath(); g.arc(X(mark), Y(s.fn(mark)), 4.5, 0, 7); g.fill(); }
     });
     if (mark !== undefined) { g.strokeStyle = 'rgba(233,185,73,.6)'; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(X(mark), pad.t); g.lineTo(X(mark), h - pad.b); g.stroke(); g.setLineDash([]); }
-    g.textAlign = 'right'; let ly = pad.t + 10; series.forEach(s => { g.fillStyle = s.color; g.fillRect(w - pad.r - 10, ly - 7, 10, 4); g.fillStyle = '#dfe6f5'; g.fillText(s.label, w - pad.r - 16, ly); ly += 15; });
+    g.textAlign = 'right'; let ly = pad.t + 10; series.forEach(s => { g.fillStyle = s.color; g.fillRect(w - pad.r - 10, ly - 7, 10, 4); g.fillStyle = '#1f3346'; g.fillText(s.label, w - pad.r - 16, ly); ly += 15; });
   }
 
   const WIDGETS = {
@@ -1061,7 +1072,7 @@
         if (st[2] === 'why' && st[0] === 'past') sc.hist += 1;
         const best = Object.entries(sc).sort((a, b) => b[1] - a[1])[0][0];
         const T = { desc: ['المنهج الوصفي', 'لظاهرة معاصرة تريد وصفها وتفسيرها كما هي دون تدخل' + (st[2] === 'why' ? '، ويمكن أن يتجاوز الوصف إلى التفسير (البحث الارتباطي أو التفسيري).' : '.')], hist: ['المنهج التاريخي', 'لما يرتبط بالماضي؛ يحلل السجلات والوثائق لتفسير الماضي وفهم الحاضر.'], exp: ['المنهج التجريبي/شبه التجريبي', 'لإدخال متغير وضبط غيره ومعرفة الأسباب والتنبؤ بمستقبل الظاهرة.'] };
-        $('#me_o').innerHTML = 'الأنسب: <b style="color:var(--gold)">' + T[best][0] + '</b><br><small>' + T[best][1] + '</small>';
+        $('#me_o').innerHTML = 'الأنسب: <b style="color:var(--gold-deep)">' + T[best][0] + '</b><br><small>' + T[best][1] + '</small>';
       }
       el.querySelectorAll('.seg').forEach(sg => sg.querySelectorAll('button').forEach(b => b.onclick = () => { st[+sg.dataset.i] = b.dataset.k; upd(); }));
       upd();
@@ -1077,10 +1088,10 @@
         $('#ex_o').innerHTML = stat('تغير التجريبية', pp(de)) + stat('تغير الضابطة', pp(dc)) + stat('الأثر المنسوب للمتغير المستقل', pp(eff), eff > 0 ? 'neg' : eff < 0 ? 'pos' : '') + stat('القراءة', Math.abs(eff) < .2 ? 'لا أثر يُذكر' : eff > 0 ? 'رفع الأجور زاد البطالة' : 'رفع الأجور خفّض البطالة');
         const cv = $('#ex_cv'); const dpr = Math.min(2, devicePixelRatio || 1); const w = cv.clientWidth || 600, h = cv.clientHeight || 170; cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
         const lo0 = Math.min(e0, e1, c0, c1, e0 + dc), hi0 = Math.max(e0, e1, c0, c1, e0 + dc), pad = Math.max(.5, (hi0 - lo0) * .25); const Y = v => h - 26 - (v - lo0 + pad) / (hi0 - lo0 + 2 * pad) * (h - 44);
-        g.font = '12px "IBM Plex Sans Arabic"'; g.fillStyle = '#9aa6c2'; g.textAlign = 'center'; g.fillText('قبل', w * .3, h - 8); g.fillText('بعد', w * .7, h - 8);
-        [[e0, e1, '#ff7a86', 'التجريبية'], [c0, c1, '#7fb2ff', 'الضابطة']].forEach(([a, b, col, lb], k) => { g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(w * .3, Y(a)); g.lineTo(w * .7, Y(b)); g.stroke(); g.fillStyle = col; [[w * .3, a], [w * .7, b]].forEach(([x, v]) => { g.beginPath(); g.arc(x, Y(v), 5, 0, 7); g.fill(); }); g.textAlign = 'right'; g.fillText(lb + ' ' + fmt(b) + '٪', w - 10, 18 + k * 16); });
+        g.font = '12px Tajawal'; g.fillStyle = '#4b6275'; g.textAlign = 'center'; g.fillText('قبل', w * .3, h - 8); g.fillText('بعد', w * .7, h - 8);
+        [[e0, e1, '#ff7a6b', 'التجريبية'], [c0, c1, '#4aa8e0', 'الضابطة']].forEach(([a, b, col, lb], k) => { g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(w * .3, Y(a)); g.lineTo(w * .7, Y(b)); g.stroke(); g.fillStyle = col; [[w * .3, a], [w * .7, b]].forEach(([x, v]) => { g.beginPath(); g.arc(x, Y(v), 5, 0, 7); g.fill(); }); g.textAlign = 'right'; g.fillText(lb + ' ' + fmt(b) + '٪', w - 10, 18 + k * 16); });
         g.setLineDash([5, 4]); g.strokeStyle = 'rgba(255,122,134,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(w * .3, Y(e0)); g.lineTo(w * .7, Y(e0 + dc)); g.stroke(); g.setLineDash([]);
-        g.fillStyle = '#9aa6c2'; g.textAlign = 'left'; g.fillText('المتقطع: مسار التجريبية لو لم تُرفع الأجور', 8, 18);
+        g.fillStyle = '#4b6275'; g.textAlign = 'left'; g.fillText('المتقطع: مسار التجريبية لو لم تُرفع الأجور', 8, 18);
       });
     },
 
@@ -1090,7 +1101,7 @@
       const ask = [['iv', 'المتغير المستقل'], ['dv', 'المتغير التابع'], ['m', 'نوع الدراسة/المنهجية'], ['pop', 'المجتمع'], ['geo', 'الحد المكاني']];
       let step = 0, score = 0;
       function render() {
-        el.innerHTML = '<h5>مشرّح العنوان</h5>' + (step < ask.length ? '<p style="margin:0 0 8px">انقر الجزء الذي يمثل: <b style="color:var(--gold)">' + ask[step][1] + '</b></p>' : '<div class="wres pos">أحسنت! ' + ar(score) + ' من ' + ar(ask.length) + '. العنوان دقيق وواضح وموجز، ويتضمن المتغيرات ونوع الدراسة.</div>');
+        el.innerHTML = '<h5>مشرّح العنوان</h5>' + (step < ask.length ? '<p style="margin:0 0 8px">انقر الجزء الذي يمثل: <b style="color:var(--gold-deep)">' + ask[step][1] + '</b></p>' : '<div class="wres pos">أحسنت! ' + ar(score) + ' من ' + ar(ask.length) + '. العنوان دقيق وواضح وموجز، ويتضمن المتغيرات ونوع الدراسة.</div>');
         const t = document.createElement('div'); t.className = 'tparts';
         parts.forEach(([txt, k, lab]) => {
           const b = document.createElement('button'); b.textContent = txt; const doneIdx = ask.findIndex(a => a[0] === k);
@@ -1112,7 +1123,7 @@
       function render() {
         if (i >= H.length) { el.innerHTML = '<h5>من المستقل؟</h5><div class="wres pos">' + ar(sc) + ' من ' + ar(H.length) + '. تذكّر: المستقل يسبق التابع ويؤثر فيه، والتابع هو الظاهرة المدروسة.</div>'; const a = document.createElement('button'); a.className = 'wbtn'; a.textContent = 'أعد'; a.onclick = () => { i = 0; sc = 0; render(); }; el.append(a); return; }
         const [iv, dv, s] = H[i];
-        el.innerHTML = '<h5>من المستقل؟ ' + ar(i + 1) + '/' + ar(H.length) + '</h5><p style="margin:0 0 8px">«' + s + '»</p><p class="wnote" style="margin:0 0 8px">أيّ المتغيرين هو <b style="color:var(--gold)">المستقل</b> (السبب/التفسيري)؟</p>';
+        el.innerHTML = '<h5>من المستقل؟ ' + ar(i + 1) + '/' + ar(H.length) + '</h5><p style="margin:0 0 8px">«' + s + '»</p><p class="wnote" style="margin:0 0 8px">أيّ المتغيرين هو <b style="color:var(--gold-deep)">المستقل</b> (السبب/التفسيري)؟</p>';
         const row = document.createElement('div'); row.className = 'seg';
         (Math.random() < .5 ? [iv, dv] : [dv, iv]).forEach(v => { const b = document.createElement('button'); b.textContent = v; b.onclick = () => { const ok = v === iv; if (ok) sc++; sfx(ok ? 'ok' : 'bad'); row.querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.add(x.textContent === iv ? 'good' : 'bad'); }); const r = document.createElement('div'); r.className = 'wres'; r.innerHTML = 'المستقل: <b>' + iv + '</b>، والتابع: <b>' + dv + '</b>'; const n = document.createElement('button'); n.className = 'wbtn'; n.textContent = 'التالي'; n.onclick = () => { i++; render(); }; el.append(r, n); }; row.append(b); });
         el.append(row);
@@ -1135,7 +1146,7 @@
 
     /* ألفا كرونباخ */
     alpha(el) {
-      el.innerHTML = '<h5>مقياس ألفا كرونباخ</h5>' + range('al_a', 'قيمة معامل ألفا', .72, 0, 1, .01) + '<div class="gauge"><i style="right:0;width:60%;background:#d9434f"></i><i style="right:60%;width:10%;background:#e58a1f"></i><i style="right:70%;width:10%;background:#3b7dd8"></i><i style="right:80%;width:20%;background:#2fae6b"></i><b id="al_p"></b></div><div class="gauge-l">' + [[0, '٠'], [60, '٠٫٦'], [70, '٠٫٧'], [80, '٠٫٨'], [100, '١']].map(([r, t]) => '<span style="right:' + r + '%">' + t + '</span>').join('') + '</div><div class="wout" id="al_o"></div>';
+      el.innerHTML = '<h5>مقياس ألفا كرونباخ</h5>' + range('al_a', 'قيمة معامل ألفا', .72, 0, 1, .01) + '<div class="gauge"><i style="right:0;width:60%;background:#ff7a6b"></i><i style="right:60%;width:10%;background:#f6b93b"></i><i style="right:70%;width:10%;background:#4aa8e0"></i><i style="right:80%;width:20%;background:#5cc46a"></i><b id="al_p"></b></div><div class="gauge-l">' + [[0, '٠'], [60, '٠٫٦'], [70, '٠٫٧'], [80, '٠٫٨'], [100, '١']].map(([r, t]) => '<span style="right:' + r + '%">' + t + '</span>').join('') + '</div><div class="wout" id="al_o"></div>';
       const lab = a => a < .6 ? ['ضعيف', 'neg'] : a < .7 ? ['مقبول', ''] : a < .8 ? ['جيد', 'pos'] : ['ممتاز', 'pos'];
       live(el, () => {
         const a = num('al_a'); $('#al_a_v').textContent = fmt(a); $('#al_p').style.right = (a * 100) + '%';
@@ -1145,7 +1156,7 @@
 
     /* سحب العينات */
     sampling(el) {
-      const N = 60, COLS = 12; const strata = i => i < 24 ? 0 : i < 45 ? 1 : 2; const SC = ['#7fb2ff', '#ffb36b', '#c79bff'];
+      const N = 60, COLS = 12; const strata = i => i < 24 ? 0 : i < 45 ? 1 : 2; const SC = ['#4aa8e0', '#ffb36b', '#8f7ae6'];
       const cl = i => Math.floor((i % COLS) / 3) + 4 * Math.floor(Math.floor(i / COLS) / 3);
       let sel = new Set(), mode = 'srs', n = 12;
       el.innerHTML = '<h5>مختبر سحب العينات (مجتمع من ٦٠ فردًا)</h5><div class="seg" id="sp_m"><button data-k="srs">عشوائية بسيطة</button><button data-k="sys">منتظمة</button><button data-k="str">طبقية</button><button data-k="clu">عنقودية</button></div><div class="pop" id="sp_g"></div><div class="wres" id="sp_o"></div><button class="wbtn" id="sp_d">اسحب العينة</button><p class="wnote">الألوان الثلاثة طبقات (مثل فئات الدخل: ٢٤، ٢١، ١٥ فردًا). والمربعات المحددة عناقيد (أحياء).</p>';
@@ -1181,7 +1192,7 @@
 
     /* مقاييس النزعة والتشتت */
     stats(el) {
-      el.innerHTML = '<h5>مختبر المقاييس الإحصائية</h5><label class="wfield" for="st_x">القيم (افصل بفاصلة أو مسافة)<input type="text" id="st_x" value="12, 15, 15, 18, 20, 22, 25" style="font:500 16px var(--body);background:#0f1626;color:#fff;border:2px solid #34405f;border-radius:4px;padding:6px 8px;direction:ltr"></label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="wbtn" id="st_out">أضف قيمة شاذة (٢٠٠)</button><button class="wbtn" id="st_rst">أعد القيم</button></div><div class="wout" id="st_o"></div><canvas class="wcanvas" id="st_cv" style="height:90px"></canvas>';
+      el.innerHTML = '<h5>مختبر المقاييس الإحصائية</h5><label class="wfield" for="st_x">القيم (افصل بفاصلة أو مسافة)<input type="text" id="st_x" value="12, 15, 15, 18, 20, 22, 25" style="font:500 16px var(--body);background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px 10px;direction:ltr"></label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="wbtn" id="st_out">أضف قيمة شاذة (٢٠٠)</button><button class="wbtn" id="st_rst">أعد القيم</button></div><div class="wout" id="st_o"></div><canvas class="wcanvas" id="st_cv" style="height:90px"></canvas>';
       const inp = $('#st_x'); inp.addEventListener('keydown', e => e.stopPropagation());
       const calc = () => {
         const a = inp.value.replace(/[٠-٩]/g, d => AR.indexOf(d)).split(/[\s,،]+/).filter(t => t.trim() !== '').map(Number).filter(v => isFinite(v));
@@ -1193,9 +1204,9 @@
         $('#st_o').innerHTML = stat('العدد', ar(n)) + stat('الوسط الحسابي', fmt(mean)) + stat('الوسيط', fmt(med)) + stat('المنوال', mx > 1 ? modes.map(m => fmt(+m)).join('، ') : 'لا منوال') + stat('المدى', fmt(srt[n - 1] - srt[0])) + stat('التباين', fmt(vr)) + stat('الانحراف المعياري', fmt(sd));
         const cv = $('#st_cv'); const dpr = Math.min(2, devicePixelRatio || 1); const w = cv.clientWidth || 600, h = cv.clientHeight || 90; cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
         const lo = srt[0], hi = srt[n - 1] === lo ? lo + 1 : srt[n - 1]; const X = v => 20 + (v - lo) / (hi - lo) * (w - 40);
-        g.strokeStyle = '#34405f'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, 50); g.lineTo(w - 20, 50); g.stroke();
-        a.forEach(v => { g.fillStyle = '#dfe6f5'; g.beginPath(); g.arc(X(v), 50, 4, 0, 7); g.fill(); });
-        [[mean, '#e9b949', 'الوسط', 22], [med, '#5ee39a', 'الوسيط', 80]].forEach(([v, c, l, y]) => { g.strokeStyle = c; g.beginPath(); g.moveTo(X(v), 36); g.lineTo(X(v), 64); g.stroke(); g.fillStyle = c; g.font = '12px "IBM Plex Sans Arabic"'; g.textAlign = 'center'; g.fillText(l, X(v), y); });
+        g.strokeStyle = '#b8cfdf'; g.lineWidth = 2; g.beginPath(); g.moveTo(20, 50); g.lineTo(w - 20, 50); g.stroke();
+        a.forEach(v => { g.fillStyle = '#1f3346'; g.beginPath(); g.arc(X(v), 50, 4, 0, 7); g.fill(); });
+        [[mean, '#e0a32e', 'الوسط', 22], [med, '#2f9a48', 'الوسيط', 80]].forEach(([v, c, l, y]) => { g.strokeStyle = c; g.beginPath(); g.moveTo(X(v), 36); g.lineTo(X(v), 64); g.stroke(); g.fillStyle = c; g.font = '12px Tajawal'; g.textAlign = 'center'; g.fillText(l, X(v), y); });
       };
       inp.addEventListener('input', calc);
       $('#st_out').onclick = () => { inp.value = inp.value.replace(/\s*$/, '') + ', 200'; calc(); };
@@ -1216,11 +1227,11 @@
         const rr = sxy / Math.sqrt(sxx * syy), b1 = sxy / sxx, b0 = my - b1 * mx, yq = b0 + b1 * xq;
         const cv = $('#co_cv'); const dpr = Math.min(2, devicePixelRatio || 1); const w = cv.clientWidth || 600, h = cv.clientHeight || 220; cv.width = w * dpr; cv.height = h * dpr; const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
         const X = x => 30 + x / 100 * (w - 40), Y = y => h - 20 - y / 100 * (h - 30);
-        g.strokeStyle = '#34405f'; g.beginPath(); g.moveTo(30, 10); g.lineTo(30, h - 20); g.lineTo(w - 10, h - 20); g.stroke();
-        g.fillStyle = '#9aa6c2'; g.font = '11px "IBM Plex Sans Arabic"'; g.textAlign = 'left'; g.fillText('المستقل س', w - 80, h - 6); g.save(); g.translate(12, 70); g.rotate(-Math.PI / 2); g.fillText('التابع ص', 0, 0); g.restore();
-        pts.forEach(([x, y]) => { g.fillStyle = '#7fb2ff'; g.beginPath(); g.arc(X(x), Y(y), 3.2, 0, 7); g.fill(); });
-        g.strokeStyle = '#e9b949'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(0), Y(b0)); g.lineTo(X(100), Y(b0 + b1 * 100)); g.stroke();
-        g.fillStyle = '#5ee39a'; g.beginPath(); g.arc(X(xq), Y(yq), 6, 0, 7); g.fill();
+        g.strokeStyle = '#b8cfdf'; g.beginPath(); g.moveTo(30, 10); g.lineTo(30, h - 20); g.lineTo(w - 10, h - 20); g.stroke();
+        g.fillStyle = '#4b6275'; g.font = '11px Tajawal'; g.textAlign = 'left'; g.fillText('المستقل س', w - 80, h - 6); g.save(); g.translate(12, 70); g.rotate(-Math.PI / 2); g.fillText('التابع ص', 0, 0); g.restore();
+        pts.forEach(([x, y]) => { g.fillStyle = '#4aa8e0'; g.beginPath(); g.arc(X(x), Y(y), 3.2, 0, 7); g.fill(); });
+        g.strokeStyle = '#e0a32e'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(0), Y(b0)); g.lineTo(X(100), Y(b0 + b1 * 100)); g.stroke();
+        g.fillStyle = '#2f9a48'; g.beginPath(); g.arc(X(xq), Y(yq), 6, 0, 7); g.fill();
         const a = Math.abs(rr); const strength = a >= .7 ? 'قوية' : a >= .4 ? 'متوسطة' : a >= .1 ? 'ضعيفة' : 'منعدمة تقريبًا';
         $('#co_o').innerHTML = stat('معامل بيرسون المحسوب', fmt(rr)) + stat('الاتجاه', Math.abs(rr) < .1 ? '—' : rr > 0 ? 'طردية' : 'عكسية', rr > 0 ? 'pos' : 'neg') + stat('القوة', strength) + stat('معادلة الانحدار', 'ص = ' + fmt(b0, 1) + (b1 < 0 ? ' − ' : ' + ') + fmt(Math.abs(b1)) + ' س') + stat('التنبؤ عند س = ' + ar(xq), fmt(yq, 1));
       });
@@ -1228,7 +1239,7 @@
 
     /* الاقتباس */
     quote(el) {
-      el.innerHTML = '<h5>فاحص شكل الاقتباس النصي</h5><label class="wfield" for="qu_t">الصق النص المقتبس<textarea id="qu_t" rows="4" style="font:15px var(--body);background:#0f1626;color:#fff;border:2px solid #34405f;border-radius:4px;padding:6px 8px;resize:vertical">البحث العلمي عملية منظمة لجمع البيانات والمعلومات وتحليلها للوصول إلى إجابات أو حلول للأسئلة أو المشكلات التي تواجه الأفراد والمجتمعات، واكتساب معارف جديدة وموثقة.</textarea></label><div class="wout" id="qu_o"></div><div id="qu_p"></div>';
+      el.innerHTML = '<h5>فاحص شكل الاقتباس النصي</h5><label class="wfield" for="qu_t">الصق النص المقتبس<textarea id="qu_t" rows="4" style="font:15px var(--body);background:#fff;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:8px 10px;resize:vertical">البحث العلمي عملية منظمة لجمع البيانات والمعلومات وتحليلها للوصول إلى إجابات أو حلول للأسئلة أو المشكلات التي تواجه الأفراد والمجتمعات، واكتساب معارف جديدة وموثقة.</textarea></label><div class="wout" id="qu_o"></div><div id="qu_p"></div>';
       const t = $('#qu_t'); t.addEventListener('keydown', e => e.stopPropagation());
       const upd = () => {
         const words = t.value.trim().split(/\s+/).filter(Boolean).length, long = words > 40;
@@ -1310,7 +1321,7 @@
     joy.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === jid) moveJoy(t); }, { passive: false });
     const endJoy = e => { for (const t of e.changedTouches) if (t.identifier === jid) { jid = null; touchMove.x = touchMove.y = 0; knob.style.transform = ''; } };
     joy.addEventListener('touchend', endJoy); joy.addEventListener('touchcancel', endJoy);
-    function moveJoy(t) { const r = jr(); let dx = (t.clientX - r.left - r.width / 2) / (r.width / 2), dy = (t.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } touchMove.x = dx; touchMove.y = dy; knob.style.transform = 'translate(' + dx * 34 + 'px,' + dy * 34 + 'px)'; }
+    function moveJoy(t) { const r = jr(); let dx = (t.clientX - r.left - r.width / 2) / (r.width / 2), dy = (t.clientY - r.top - r.height / 2) / (r.height / 2); const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; } const dz = l < .14 ? 0 : 1; touchMove.x = dx * dz; touchMove.y = dy * dz; knob.style.transform = 'translate(' + dx * 34 + 'px,' + dy * 34 + 'px)'; }
     const looks = new Map();
     canvas.addEventListener('touchstart', e => { for (const t of e.changedTouches) looks.set(t.identifier, { x: t.clientX, y: t.clientY, m: 0, t: performance.now() }); }, { passive: true });
     canvas.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) { const l = looks.get(t.identifier); if (!l) continue; const dx = t.clientX - l.x, dy = t.clientY - l.y; l.m += Math.abs(dx) + Math.abs(dy); l.x = t.clientX; l.y = t.clientY; look(dx, dy, .006); } }, { passive: false });
@@ -1324,7 +1335,7 @@
   }
 
   $('#btnMap').onclick = e => { e.stopPropagation(); openMap(); };
-  $('#btnSound').onclick = e => { e.stopPropagation(); soundOn = !soundOn; e.target.textContent = 'الصوت: ' + (soundOn ? 'يعمل' : 'مكتوم'); };
+  $('#btnSound').onclick = e => { e.stopPropagation(); soundOn = !soundOn; e.target.textContent = 'المؤثرات: ' + (soundOn ? 'تعمل' : 'مكتومة'); };
 
   /* ================= الحلقة ================= */
   function resize() { const w = window.innerWidth, h = window.innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
@@ -1359,7 +1370,7 @@
   /* ================= الإقلاع ================= */
   $('#startDistricts').innerHTML = CH.map(c => '<div class="district" style="--c:' + c.color + '"><b>الحيّ ' + ORD[c.id - 1] + '</b><small>' + c.name + '، ' + ar(c.lessons.length) + ' دروس</small></div>').join('');
   async function boot() {
-    try { await Promise.race([Promise.all([document.fonts.load('48px Lalezar'), document.fonts.load('16px "IBM Plex Sans Arabic"')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
+    try { await Promise.race([Promise.all([document.fonts.load('800 48px Tajawal'), document.fonts.load('700 36px Tajawal')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { }
     await new Promise(r => setTimeout(r, 30));
     generate();
     for (let cz = 0; cz < NCZ; cz++) for (let cx = 0; cx < NCX; cx++) buildChunk(cx, cz);

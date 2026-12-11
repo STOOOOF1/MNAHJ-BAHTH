@@ -183,3 +183,14 @@ details.more summary { cursor: pointer; color: var(--teal-deep); font-weight: 70
 
 @media (min-width: 560px) { .lesson .cards4 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 380px) { body { font-size: 16.5px; } .grid3 { gap: 6px; } .round span { font-size: 14px; } }
+
+/* لوحة الصوت الخلفي (js/ambience.js) */
+.sndpanel .amb-toggle { flex: 1 1 100%; min-height: 52px; border: 0; border-radius: 16px; font-weight: 800; font-size: 17px; background: var(--sky-2); color: var(--ink); box-shadow: var(--sh-sm); }
+.sndpanel .amb-toggle.on { background: linear-gradient(135deg, var(--teal) 0, #29c7a0 100%); color: #fff; }
+.sndpanel .amb-vol { display: grid; gap: 2px; font-size: 14.5px; font-weight: 700; color: var(--ink-2); }
+.sndpanel .amb-vol input { height: 32px; }
+.sndpanel .amb-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sndpanel .amb-kind { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 64px; padding: 6px 4px; border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); font-size: 13.5px; font-weight: 700; line-height: 1.3; }
+.sndpanel .amb-kind em { font-style: normal; font-size: 20px; }
+.sndpanel .amb-kind.on { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-deep); }
+.sndpanel .amb-note { color: var(--muted); font-size: 12.5px; }
